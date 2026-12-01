@@ -11,9 +11,9 @@ export const SUPABASE_CONFIG = {
   // Example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
   anonKey: "",
 
-  // Secret Owner/Admin PIN for approving, rejecting or managing incoming friend requests
-  // Can be changed anytime by the owner:
-  adminPin: "1994",
+  // Salted PBKDF2-SHA256 Owner Authentication verifier (zero plaintext password in source)
+  ownerAuthSalt: "797294f1cdfe78c87dee352ddd1e27ed",
+  ownerAuthHash: "2c147197163b45d4c6605989d02d5da109d5f33d6b6b7684bcf292b9e4906f91",
 
   // Storage bucket name for uploaded profile avatars
   storageBucket: "avatars"

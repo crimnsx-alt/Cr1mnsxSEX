@@ -13,16 +13,16 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" /></noscript>
   <link rel="preload" as="image" href="assets/bg_monica.jpg" fetchpriority="high" />
   <link rel="preload" as="fetch" href="data/psn-trophies.json" crossorigin />
-  <link rel="modulepreload" href="js/data.js?v=20261201_psn_captures" />
+  <link rel="modulepreload" href="js/data.js?v=20261201_owner_lock" />
   <link rel="modulepreload" href="js/icons.js" />
-  <link rel="modulepreload" href="js/psn-service.js?v=20261201_psn_captures" />
-  <link rel="modulepreload" href="js/brawl-service.js?v=20261125_fast_v2" />
+  <link rel="modulepreload" href="js/psn-service.js?v=20261201_owner_lock" />
+  <link rel="modulepreload" href="js/brawl-service.js?v=20261201_owner_lock" />
   <link rel="modulepreload" href="js/youtube-service.js?v=20261125_fast_v2" />
   <link rel="modulepreload" href="js/twitch-service.js?v=20261125_fast_v2" />
   <link rel="dns-prefetch" href="https://www.twitch.tv" />
   <link rel="dns-prefetch" href="https://player.twitch.tv" />
   <link rel="dns-prefetch" href="https://decapi.me" />
-  <link rel="stylesheet" href="css/style.css?v=20261201_psn_captures" />
+  <link rel="stylesheet" href="css/style.css?v=20261201_owner_lock" />
   <script>
     window.requestIdleCallback = window.requestIdleCallback || function(cb) {
       return setTimeout(function() {
@@ -1285,8 +1285,8 @@
             </button>
           </div>
 
-          <!-- Expandable Settings Section -->
-          <div class="sber-settings-drawer">
+          <!-- Expandable Settings Section (Owner Only) -->
+          <div class="sber-settings-drawer" id="sberSettingsDrawer" hidden>
             <button class="sber-toggle-settings" id="btnToggleSberSettings">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
               <span>Настройки ссылки DonationAlerts</span>
@@ -1476,9 +1476,9 @@
         <div class="ps5-owner-auth-box" id="ownerAuthBox">
           <div class="ps5-auth-icon">🔒</div>
           <h3 class="ps5-auth-title">Вход для владельца сайта</h3>
-          <p class="ps5-auth-desc">Введите ПИН-код владельца для подтверждения или отклонения заявок (настраивается в <code>js/supabase-config.js</code>).</p>
+          <p class="ps5-auth-desc">Введите секретный код владельца для управления заявками и защищёнными настройками.</p>
           <div class="ps5-auth-input-row">
-            <input type="password" class="ps5-input ps5-pin-input" id="inputOwnerPin" placeholder="ПИН-код" maxlength="12" autocomplete="off">
+            <input type="password" class="ps5-input ps5-pin-input" id="inputOwnerPin" placeholder="Код владельца" maxlength="64" autocomplete="off">
             <button type="button" class="sber-btn-primary" id="btnUnlockOwner">Войти</button>
           </div>
           <div class="ps5-auth-error" id="ownerAuthError" hidden></div>
@@ -1951,6 +1951,6 @@
       document.getElementById('btnOpenFriendRequests')?.addEventListener('click', (e) => { e.stopPropagation(); openReq(); });
     });
   </script>
-  <script type="module" src="js/app.js?v=20261201_psn_captures"></script>
+  <script type="module" src="js/app.js?v=20261201_owner_lock"></script>
 </body>
 </html>

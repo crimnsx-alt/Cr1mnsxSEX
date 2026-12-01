@@ -197,8 +197,17 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // On-demand local capture sync using a user-provided NPSSO token (kept strictly in memory)
+  // On-demand local capture sync using a user-provided NPSSO token (loopback localhost only)
   if (reqPath === '/api/psn/captures/sync' && req.method === 'POST') {
+    const remoteIp = req.socket?.remoteAddress || '';
+    const hostHeader = String(req.headers.host || '').split(':')[0].toLowerCase();
+    const isLoopback = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(remoteIp);
+    const isLocalHost = hostHeader === '127.0.0.1' || hostHeader === 'localhost';
+    if (!isLoopback || !isLocalHost) {
+      res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: 'Доступ разрешён только локально владельцу.' }));
+      return;
+    }
     const chunks = [];
     let totalBytes = 0;
     req.on('data', (chunk) => {

@@ -4,6 +4,15 @@
 // =============================================================================
 
 import { SUPABASE_CONFIG } from "./supabase-config.js";
+import { verifyOwnerSecret, isOwnerAuthorized } from "./owner-auth.js";
+
+async function assertOwnerPin(ownerPin) {
+  if (isOwnerAuthorized() && !ownerPin) return;
+  const ok = await verifyOwnerSecret(ownerPin);
+  if (!ok) {
+    throw new Error("Неверный код доступа владельца.");
+  }
+}
 
 const STORAGE_KEYS = {
   FRIENDS: "ps5_confirmed_friends_v2",
@@ -166,12 +175,9 @@ export const FriendsService = {
     return getLocalStore(STORAGE_KEYS.FRIENDS, []);
   },
 
-  // 2. Fetch Requests (Requires Owner PIN for admin review)
+  // 2. Fetch Requests (Requires Owner Auth for admin review)
   async getFriendRequests(ownerPin) {
-    const isOwner = Boolean(ownerPin && ownerPin.trim() === SUPABASE_CONFIG.adminPin.trim());
-    if (!isOwner) {
-      throw new Error("Неверный ПИН-код владельца.");
-    }
+    await assertOwnerPin(ownerPin);
 
     if (this.isConfigured()) {
       try {
@@ -301,8 +307,7 @@ export const FriendsService = {
 
   // 5. Accept Request (Admin Owner Action)
   async acceptRequest(requestId, ownerPin) {
-    const isOwner = Boolean(ownerPin && ownerPin.trim() === SUPABASE_CONFIG.adminPin.trim());
-    if (!isOwner) throw new Error("Неверный ПИН-код владельца.");
+    await assertOwnerPin(ownerPin);
 
     const requests = getLocalStore(STORAGE_KEYS.REQUESTS, []);
     const req = requests.find((r) => r.id === requestId);
@@ -377,8 +382,7 @@ export const FriendsService = {
 
   // 6. Reject Request (Admin Owner Action)
   async rejectRequest(requestId, ownerPin) {
-    const isOwner = Boolean(ownerPin && ownerPin.trim() === SUPABASE_CONFIG.adminPin.trim());
-    if (!isOwner) throw new Error("Неверный ПИН-код владельца.");
+    await assertOwnerPin(ownerPin);
 
     const requests = getLocalStore(STORAGE_KEYS.REQUESTS, []);
     const req = requests.find((r) => r.id === requestId);
@@ -399,8 +403,7 @@ export const FriendsService = {
 
   // 7. Block User & Remove Friend
   async blockUser(nickname, ownerPin) {
-    const isOwner = Boolean(ownerPin && ownerPin.trim() === SUPABASE_CONFIG.adminPin.trim());
-    if (!isOwner) throw new Error("Неверный ПИН-код владельца.");
+    await assertOwnerPin(ownerPin);
 
     const cleanNick = (nickname || "").trim();
     if (!cleanNick) return;
@@ -469,8 +472,7 @@ export const FriendsService = {
 
   // 11. Unblock User
   async unblockUser(nickname, ownerPin) {
-    const isOwner = Boolean(ownerPin && ownerPin.trim() === SUPABASE_CONFIG.adminPin.trim());
-    if (!isOwner) throw new Error("Неверный ПИН-код владельца.");
+    await assertOwnerPin(ownerPin);
     const cleanNick = (nickname || "").trim();
     const blocked = getLocalStore(STORAGE_KEYS.BLOCKED, []);
     const filtered = blocked.filter((b) => b.toLowerCase() !== cleanNick.toLowerCase());
@@ -479,9 +481,8 @@ export const FriendsService = {
   },
 
   // 12. Get Blocked Users List
-  getBlockedUsers(ownerPin) {
-    const isOwner = Boolean(ownerPin && ownerPin.trim() === SUPABASE_CONFIG.adminPin.trim());
-    if (!isOwner) throw new Error("Неверный ПИН-код владельца.");
+  async getBlockedUsers(ownerPin) {
+    await assertOwnerPin(ownerPin);
     return getLocalStore(STORAGE_KEYS.BLOCKED, []);
   }
 };

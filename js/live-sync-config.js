@@ -1,24 +1,33 @@
 /**
  * Live Profile Synchronization Configuration (Brawl Stars + PlayStation Network)
- * Supports:
- * 1) Real-time Serverless Proxy (e.g. Cloudflare Worker / scripts/cloudflare-live-proxy.js)
- * 2) Local Dev Server Proxy (/api/brawl/player)
- * 3) Auto-updated static JSON snapshots via GitHub Actions (.github/workflows/live-profile-sync.yml)
+ * Locked to the site owner's verified profile:
+ * Public visitors cannot inspect or alter Live Proxy URLs or Online IDs via UI or localStorage.
  */
+
+import { isOwnerAuthorized } from "./owner-auth.js";
 
 const LS_KEY_BRAWL_PROXY = "ps5_live_brawl_proxy_url";
 const LS_KEY_PSN_PROXY = "ps5_live_psn_proxy_url";
 const LS_KEY_PSN_ONLINE_ID = "ps5_psn_online_id";
 
-export const DEFAULT_LIVE_CONFIG = {
-  // Optional deployed Cloudflare Worker URL (e.g. "https://cr1mnsx-live-sync.workers.dev")
+export const DEFAULT_LIVE_CONFIG = Object.freeze({
   brawlProxyUrl: "",
   psnProxyUrl: "",
   psnOnlineId: "Cr1mnsx"
-};
+});
 
 export function getLiveSyncSettings() {
   const clean = (s) => (typeof s === "string" ? s.trim().replace(/\/+$/, "") : "");
+
+  // Enforce strict read-only locked defaults for all non-owner visitors
+  if (!isOwnerAuthorized()) {
+    return {
+      brawlProxyUrl: clean(DEFAULT_LIVE_CONFIG.brawlProxyUrl),
+      psnProxyUrl: clean(DEFAULT_LIVE_CONFIG.psnProxyUrl),
+      psnOnlineId: DEFAULT_LIVE_CONFIG.psnOnlineId
+    };
+  }
+
   let lsBrawl = "";
   let lsPsn = "";
   let lsId = "";
@@ -36,6 +45,9 @@ export function getLiveSyncSettings() {
 }
 
 export function saveLiveSyncSettings({ brawlProxyUrl, psnProxyUrl, psnOnlineId } = {}) {
+  if (!isOwnerAuthorized()) {
+    throw new Error("Изменение настроек и ссылок доступно только владельцу сайта.");
+  }
   try {
     if (brawlProxyUrl !== undefined) localStorage.setItem(LS_KEY_BRAWL_PROXY, String(brawlProxyUrl).trim().replace(/\/+$/, ""));
     if (psnProxyUrl !== undefined) localStorage.setItem(LS_KEY_PSN_PROXY, String(psnProxyUrl).trim().replace(/\/+$/, ""));

@@ -8,13 +8,15 @@
  *     - PSN_NPSSO       : (Optional) 64-char Sony NPSSO token for PlayStation trophies
  *   Optional Env Vars:
  *     - BRAWL_TAG       : Default "2RGUQJQ0R"
- *     - ALLOWED_ORIGIN  : "*" or "https://crimnsx-alt.github.io"
+ *     - ALLOWED_ORIGIN  : Comma-separated allowed origins (defaults to "https://crimnsx-alt.github.io,http://127.0.0.1:8080,http://localhost:8080")
+ *     - OWNER_ACCESS_KEY: Optional secret key required for /admin/verify and custom tag lookups
  *
  * Supported Endpoints:
  *   GET /api/brawl/player?tag=2RGUQJQ0R   -> Official player + battlelog JSON
  *   GET /psn/profile                      -> Live PSN trophy summary & games
  *   GET /psn/captures                     -> Live PSN Cloud Media Gallery screenshots & clips
  *   GET /psn/capture-asset?id=<ugcId>     -> Streams signed PSN screenshot asset with CORS
+ *   POST /admin/verify                    -> Verifies owner secret server-side (X-Owner-Key)
  */
 
 const SONY_AUTH_HEADER = "Basic MDk1MTUxNTktNzIzNy00MzcwLTliNDAtMzgwNmU2N2MwODkxOnVjUGprYTV0bnRCMktxc1A=";
@@ -56,27 +58,82 @@ async function exchangePsnToken(npsso) {
   return tokData.access_token;
 }
 
+const DEFAULT_ALLOWED_ORIGINS = [
+  "https://crimnsx-alt.github.io",
+  "http://127.0.0.1:8080",
+  "http://localhost:8080"
+];
+
+function getAllowedOrigins(env) {
+  if (env.ALLOWED_ORIGIN && env.ALLOWED_ORIGIN.trim() && env.ALLOWED_ORIGIN.trim() !== "*") {
+    return env.ALLOWED_ORIGIN.split(",").map((s) => s.trim().replace(/\/+$/, "")).filter(Boolean);
+  }
+  return DEFAULT_ALLOWED_ORIGINS;
+}
+
 export default {
   async fetch(request, env) {
+    const allowedOrigins = getAllowedOrigins(env);
+    const reqOrigin = (request.headers.get("Origin") || "").trim().replace(/\/+$/, "");
+    const reqReferer = (request.headers.get("Referer") || "").trim();
+    const isOriginAllowed = reqOrigin ? allowedOrigins.includes(reqOrigin) : false;
+    let isRefererAllowed = false;
+    if (reqReferer) {
+      try {
+        isRefererAllowed = allowedOrigins.includes(new URL(reqReferer).origin);
+      } catch (_) {}
+    }
+
+    const ownerKeyHeader = (request.headers.get("X-Owner-Key") || "").trim();
+    const hasValidOwnerKey = Boolean(env.OWNER_ACCESS_KEY && ownerKeyHeader && ownerKeyHeader === env.OWNER_ACCESS_KEY.trim());
+
+    const corsOrigin = isOriginAllowed ? reqOrigin : allowedOrigins[0];
     const corsHeaders = {
-      "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN || "*",
-      "Access-Control-Allow-Methods": "GET, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Origin": corsOrigin,
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, X-Owner-Key",
+      "Vary": "Origin",
       "Cache-Control": "public, max-age=15"
     };
 
     if (request.method === "OPTIONS") {
+      if (reqOrigin && !isOriginAllowed) {
+        return new Response("Forbidden Origin", { status: 403 });
+      }
       return new Response(null, { status: 204, headers: corsHeaders });
+    }
+
+    // Reject unknown third-party sites and unauthenticated direct scraping unless owner key is provided
+    if (!hasValidOwnerKey) {
+      if (reqOrigin && !isOriginAllowed) {
+        return Response.json({ error: "Forbidden origin" }, { status: 403, headers: corsHeaders });
+      }
+      if (!reqOrigin && !isRefererAllowed && env.ALLOW_DIRECT_ACCESS !== "true") {
+        return Response.json({ error: "Access restricted to owner origin" }, { status: 403, headers: corsHeaders });
+      }
     }
 
     const url = new URL(request.url);
 
-    // 1. Live Brawl Stars Player + Battlelog
+    // Owner server-side verification endpoint
+    if (url.pathname === "/admin/verify" && request.method === "POST") {
+      if (!env.OWNER_ACCESS_KEY) {
+        return Response.json({ ok: false, configured: false }, { status: 404, headers: corsHeaders });
+      }
+      if (hasValidOwnerKey) {
+        return Response.json({ ok: true }, { status: 200, headers: corsHeaders });
+      }
+      return Response.json({ ok: false, error: "Unauthorized" }, { status: 401, headers: corsHeaders });
+    }
+
+    // 1. Live Brawl Stars Player + Battlelog (locked to owner tag unless verified)
     if (url.pathname === "/api/brawl/player" || url.pathname === "/brawl/player") {
       if (!env.BRAWL_API_TOKEN) {
         return Response.json({ error: "BRAWL_API_TOKEN secret is not set" }, { status: 500, headers: corsHeaders });
       }
-      const tag = (url.searchParams.get("tag") || env.BRAWL_TAG || "2RGUQJQ0R").replace(/^#/, "").toUpperCase();
+      const ownerTag = (env.BRAWL_TAG || "2RGUQJQ0R").replace(/^#/, "").toUpperCase();
+      const requestedTag = (url.searchParams.get("tag") || ownerTag).replace(/^#/, "").toUpperCase();
+      const tag = hasValidOwnerKey ? requestedTag : ownerTag;
       const encodedTag = encodeURIComponent(`#${tag}`);
       const headers = {
         Authorization: `Bearer ${env.BRAWL_API_TOKEN.trim()}`,

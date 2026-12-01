@@ -10,6 +10,7 @@
 
 import { SUPABASE_CONFIG } from "./supabase-config.js";
 import { getLiveSyncSettings } from "./live-sync-config.js";
+import { isOwnerAuthorized } from "./owner-auth.js";
 
 const STORAGE_CUSTOM_KEY = "psn_custom_trophy_data";
 const STORAGE_SNAPSHOT_KEY = "psn_snapshot_cache_v2";
@@ -572,20 +573,22 @@ class PsnTrophyService {
       } catch (_) {}
     }
 
-    // Tier 2: Custom user JSON import in localStorage
-    try {
-      const customRaw = localStorage.getItem(STORAGE_CUSTOM_KEY);
-      if (customRaw) {
-        const parsed = JSON.parse(customRaw);
-        if (parsed?.profile && parsed?.games) {
-          this.profile = parsed.profile;
-          this.recentTrophies = (parsed.recentTrophies || []).filter((t) => !isRemovedGame({ titleName: t.gameTitle, npCommunicationId: t.npCommunicationId }));
-          this.baseGames = parsed.games.filter((g) => !isRemovedGame(g));
-          this.syncSource = "custom";
-          return finishLoad();
+    // Tier 2: Custom user JSON import in localStorage (Owner session only)
+    if (isOwnerAuthorized()) {
+      try {
+        const customRaw = localStorage.getItem(STORAGE_CUSTOM_KEY);
+        if (customRaw) {
+          const parsed = JSON.parse(customRaw);
+          if (parsed?.profile && parsed?.games) {
+            this.profile = parsed.profile;
+            this.recentTrophies = (parsed.recentTrophies || []).filter((t) => !isRemovedGame({ titleName: t.gameTitle, npCommunicationId: t.npCommunicationId }));
+            this.baseGames = parsed.games.filter((g) => !isRemovedGame(g));
+            this.syncSource = "custom";
+            return finishLoad();
+          }
         }
-      }
-    } catch (_) {}
+      } catch (_) {}
+    }
 
     // Tier 3: Supabase Live Database
     if (SUPABASE_CONFIG?.url && SUPABASE_CONFIG?.anonKey) {
@@ -713,6 +716,9 @@ class PsnTrophyService {
   }
 
   importFromJSON(jsonString) {
+    if (!isOwnerAuthorized()) {
+      return { success: false, error: "Импорт данных доступен только владельцу сайта." };
+    }
     try {
       const parsed = JSON.parse(jsonString);
       if (!parsed.profile || !parsed.profile.onlineId) {
@@ -742,6 +748,9 @@ class PsnTrophyService {
   }
 
   disconnect() {
+    if (!isOwnerAuthorized()) {
+      return this.loadData();
+    }
     try {
       localStorage.removeItem(STORAGE_CUSTOM_KEY);
     } catch (_) {}

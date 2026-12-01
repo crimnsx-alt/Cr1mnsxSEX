@@ -16,16 +16,22 @@ import {
   controlCenterItems,
   searchCatalog,
   defaultProfileTelemetry
-} from "./data.js?v=20261201_psn_captures";
+} from "./data.js?v=20261201_owner_lock";
 import { FriendsService, PRESET_AVATARS, escapeHtml } from "./friends-service.js";
-import { psnService } from "./psn-service.js?v=20261201_psn_captures";
+import { psnService } from "./psn-service.js?v=20261201_owner_lock";
 import { SoundEngine } from "./sound.js";
 import { PS5Icons } from "./icons.js";
 import { PS5ParticleEngine } from "./particles.js?v=20261126_eco_m1";
 import { twitchService } from "./twitch-service.js?v=20261125_fast_v2";
 import { youtubeService } from "./youtube-service.js?v=20261125_fast_v2";
-import { brawlService } from "./brawl-service.js?v=20261125_fast_v2";
+import { brawlService } from "./brawl-service.js?v=20261201_owner_lock";
 import { getLiveSyncSettings, saveLiveSyncSettings } from "./live-sync-config.js";
+import {
+  isOwnerAuthorized,
+  verifyOwnerSecret,
+  lockOwnerSession,
+  getVerifiedOwnerSecret
+} from "./owner-auth.js";
 
 // ============================================================
 // State
@@ -124,7 +130,6 @@ function hydrateStaticIcons() {
 }
 
 let selectedAvatarId = PRESET_AVATARS[0].id;
-let isOwnerUnlocked = false;
 
 async function renderWelcomeFriends() {
   const container = $("#welcomeFriendsContent");
@@ -2531,6 +2536,15 @@ function closeGameTrophiesDetail() {
 }
 
 function openPsnJsonImportModal() {
+  if (!isOwnerAuthorized()) {
+    SoundEngine.error();
+    showToast(
+      state.lang === "ru" ? "Доступ ограничен" : "Owner Only",
+      state.lang === "ru" ? "Импорт и изменение данных доступны только владельцу." : "Only the site owner can import data.",
+      PS5Icons.warning
+    );
+    return;
+  }
   closeSettings();
   const modal = $("#modalPsnJsonImport");
   const txt = $("#txtJsonImport");
@@ -2584,6 +2598,7 @@ function submitPsnJsonImport() {
 
 function openPsnSyncDetailsModal() {
   const isRu = state.lang === "ru";
+  const isOwner = isOwnerAuthorized();
   const { profile, summary, games } = psnService.getData();
   const stats = summary || psnService.getAggregatedSummary();
   const liveCfg = getLiveSyncSettings();
@@ -2594,6 +2609,64 @@ function openPsnSyncDetailsModal() {
   const levelText = stats.psnLinked && stats.trophyLevel
     ? `Level ${stats.trophyLevel}`
     : (isRu ? `Brawl ${stats.brawlEarnedCount}/${stats.brawlTotalCount}` : `Brawl ${stats.brawlEarnedCount}/${stats.brawlTotalCount}`);
+
+  const ownerControlsHtml = isOwner ? `
+      <div style="padding:14px 16px; background:rgba(255,255,255,0.03); border:1px solid rgba(34,197,94,0.3); border-radius:14px; display:flex; flex-direction:column; gap:10px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <span style="font-weight:700; font-size:13.5px; color:#ffffff;">
+            ${isRu ? "Управление владельца (PSN & Live Proxy)" : "Owner Controls (PSN & Live Proxy)"}
+          </span>
+          <button type="button" id="btnLockSyncOwner" style="padding:4px 10px; border-radius:8px; background:rgba(255,255,255,0.08); color:#e2e8f0; border:1px solid rgba(255,255,255,0.16); font-size:11.5px; font-weight:600; cursor:pointer;">
+            ${isRu ? "Заблокировать" : "Lock"}
+          </button>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr; gap:8px;">
+          <label style="font-size:12px; color:rgba(255,255,255,0.7); display:flex; flex-direction:column; gap:4px;">
+            <span>${isRu ? "Ваш PSN Online ID (никнейм PlayStation):" : "Your PSN Online ID:"}</span>
+            <input id="inputLivePsnId" type="text" value="${escapeHtml(psnIdValue)}" placeholder="Cr1mnsx" style="width:100%; padding:8px 12px; border-radius:8px; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.16); color:#fff; font-size:13px;" />
+          </label>
+          <label style="font-size:12px; color:rgba(255,255,255,0.7); display:flex; flex-direction:column; gap:4px;">
+            <span>${isRu ? "Live Proxy URL (Cloudflare Worker):" : "Live Proxy URL (Cloudflare Worker):"}</span>
+            <input id="inputLiveBrawlProxy" type="url" value="${escapeHtml(liveCfg.brawlProxyUrl || '')}" placeholder="https://cr1mnsx-live.<your-subdomain>.workers.dev" style="width:100%; padding:8px 12px; border-radius:8px; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.16); color:#fff; font-size:13px;" />
+          </label>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:flex-end; gap:8px; margin-top:2px;">
+          <button type="button" id="btnSaveLiveSyncCfg" style="padding:7px 14px; border-radius:8px; background:#0070d1; color:#fff; border:none; font-size:12.5px; font-weight:700; cursor:pointer;">
+            ${isRu ? "Сохранить настройки Live" : "Save Live Config"}
+          </button>
+        </div>
+      </div>
+
+      <div style="padding:14px 16px; background:rgba(0,112,209,0.08); border:1px solid rgba(0,112,209,0.25); border-radius:14px;">
+        <div style="font-weight:700; font-size:13px; color:#38bdf8; margin-bottom:5px;">
+          ${isRu ? "Автоматическое обновление профиля 24/7" : "Automatic 24/7 profile updates"}
+        </div>
+        <div style="font-size:12px; color:rgba(255,255,255,0.72); line-height:1.5;">
+          ${isRu
+            ? "1. В GitHub → Settings → Secrets → Actions добавьте <code>BRAWL_API_TOKEN</code> и <code>PSN_NPSSO</code>.<br>2. Cloudflare Worker из <code>scripts/cloudflare-live-proxy.js</code> принимает запросы только с вашего домена GitHub Pages."
+            : "1. Configure <code>BRAWL_API_TOKEN</code> and <code>PSN_NPSSO</code> in GitHub Secrets.<br>2. Worker in <code>scripts/cloudflare-live-proxy.js</code> restricts CORS strictly to your GitHub Pages origin."
+          }
+        </div>
+      </div>
+  ` : `
+      <div style="padding:14px 16px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.1); border-radius:14px; display:flex; flex-direction:column; gap:10px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+          <div>
+            <div style="font-weight:700; font-size:13.5px; color:#ffffff;">
+              ${isRu ? "🔒 Доступ владельца" : "🔒 Owner Access"}
+            </div>
+            <div style="font-size:12px; color:rgba(255,255,255,0.58); margin-top:2px;">
+              ${isRu ? "Изменение ссылок, ID и настроек синхронизации заблокировано для посетителей." : "Profile links and proxy settings are locked for visitors."}
+            </div>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <input id="inputSyncOwnerPin" type="password" maxlength="64" autocomplete="off" placeholder="${isRu ? 'Код владельца...' : 'Owner code...'}" style="flex:1 1 200px; padding:8px 12px; border-radius:8px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.16); color:#fff; font-size:13px;" />
+          <button type="button" id="btnUnlockSyncOwner" class="ps5-btn-sec ps5-btn-sec--sm">${isRu ? "Войти" : "Unlock"}</button>
+        </div>
+        <div id="syncOwnerErr" style="font-size:12px; color:#f87171; display:none;"></div>
+      </div>
+  `;
 
   const html = `
     <div style="display:flex; flex-direction:column; gap:14px; margin-top:6px;">
@@ -2606,7 +2679,7 @@ function openPsnSyncDetailsModal() {
           </div>
         </div>
         <span style="padding:4px 10px; border-radius:999px; background:${stats.psnLinked ? 'rgba(34,197,94,0.16)' : 'rgba(56,189,248,0.15)'}; color:${stats.psnLinked ? '#22c55e' : '#38bdf8'}; font-size:12px; font-weight:700; white-space:nowrap;">
-          ${stats.psnLinked ? (isRu ? '● PSN Live Эфир' : '● PSN Live') : (isRu ? `● PSN ID: ${escapeHtml(psnLookupId)} · Нужен NPSSO` : `● PSN ID: ${escapeHtml(psnLookupId)} · Needs NPSSO`)}
+          ${stats.psnLinked ? (isRu ? '● PSN Live Эфир' : '● PSN Live') : (isRu ? '● Автосинхронизация' : '● Auto Sync')}
         </span>
       </div>
 
@@ -2629,40 +2702,19 @@ function openPsnSyncDetailsModal() {
         </div>
       </div>
 
-      <div style="padding:14px 16px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.09); border-radius:14px; display:flex; flex-direction:column; gap:10px;">
-        <div style="font-weight:700; font-size:13.5px; color:#ffffff;">
-          ${isRu ? "Привязка PSN & Прямой эфир (Live Proxy)" : "PSN Link & Live Stream Proxy"}
-        </div>
-        <div style="display:grid; grid-template-columns:1fr; gap:8px;">
-          <label style="font-size:12px; color:rgba(255,255,255,0.7); display:flex; flex-direction:column; gap:4px;">
-            <span>${isRu ? "Ваш PSN Online ID (никнейм PlayStation):" : "Your PSN Online ID:"}</span>
-            <input id="inputLivePsnId" type="text" value="${escapeHtml(psnIdValue)}" placeholder="Например: Cr1mnsx_PSN" style="width:100%; padding:8px 12px; border-radius:8px; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.16); color:#fff; font-size:13px;" />
-          </label>
-          <label style="font-size:12px; color:rgba(255,255,255,0.7); display:flex; flex-direction:column; gap:4px;">
-            <span>${isRu ? "Live Proxy URL (Cloudflare Worker — для 25с эфира Brawl & PSN на GitHub Pages):" : "Live Proxy URL (Cloudflare Worker for real-time 25s GitHub Pages updates):"}</span>
-            <input id="inputLiveBrawlProxy" type="url" value="${escapeHtml(liveCfg.brawlProxyUrl || '')}" placeholder="https://cr1mnsx-live.<your-subdomain>.workers.dev" style="width:100%; padding:8px 12px; border-radius:8px; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.16); color:#fff; font-size:13px;" />
-          </label>
-        </div>
-        <div style="display:flex; align-items:center; justify-content:flex-end; gap:8px; margin-top:2px;">
-          <button type="button" id="btnSaveLiveSyncCfg" style="padding:7px 14px; border-radius:8px; background:#0070d1; color:#fff; border:none; font-size:12.5px; font-weight:700; cursor:pointer;">
-            ${isRu ? "Сохранить настройки Live" : "Save Live Config"}
-          </button>
-        </div>
-      </div>
-
-      <div style="padding:14px 16px; background:rgba(0,112,209,0.08); border:1px solid rgba(0,112,209,0.25); border-radius:14px;">
-        <div style="font-weight:700; font-size:13px; color:#38bdf8; margin-bottom:5px;">
-          ${isRu ? "Автоматическое обновление профиля 24/7" : "Automatic 24/7 profile updates"}
-        </div>
-        <div style="font-size:12px; color:rgba(255,255,255,0.72); line-height:1.5;">
-          ${isRu
-            ? "1. В GitHub → Settings → Secrets → Actions добавьте <code>BRAWL_API_TOKEN</code> и <code>PSN_NPSSO</code> — автообновление сайта запускается каждые 10 минут.<br>2. Для мгновенных обновлений каждые 25 секунд задеплойте <code>scripts/cloudflare-live-proxy.js</code>."
-            : "1. Add <code>BRAWL_API_TOKEN</code> and <code>PSN_NPSSO</code> in GitHub Actions Secrets for 10-min auto sync.<br>2. Deploy <code>scripts/cloudflare-live-proxy.js</code> for 25-second live updates."
-          }
-        </div>
-      </div>
+      ${ownerControlsHtml}
     </div>
   `;
+
+  const modalActions = [
+    { text: isRu ? "Обновить всё сейчас" : "Sync All Now", primary: true, action: "act:psn_sync_now" }
+  ];
+  if (isOwner) {
+    modalActions.push(
+      { text: isRu ? "Импорт JSON" : "Import JSON", primary: false, action: "modal:psn_json_import" },
+      { text: isRu ? "Сбросить кэш" : "Reset Cache", primary: false, action: "act:psn_disconnect" }
+    );
+  }
 
   openModal({
     tag: "PLAYSTATION NETWORK",
@@ -2670,37 +2722,72 @@ function openPsnSyncDetailsModal() {
     subtitle: isRu ? "Статус подключения и автообновление" : "Connection status and auto-updates",
     content: html,
     isWide: true,
-    actions: [
-      { text: isRu ? "Обновить всё сейчас" : "Sync All Now", primary: true, action: "act:psn_sync_now" },
-      { text: isRu ? "Импорт JSON" : "Import JSON", primary: false, action: "modal:psn_json_import" },
-      { text: isRu ? "Сбросить кэш" : "Reset Cache", primary: false, action: "act:psn_disconnect" }
-    ]
+    actions: modalActions
   });
 
   setTimeout(() => {
+    const unlockInput = $("#inputSyncOwnerPin");
+    const unlockBtn = $("#btnUnlockSyncOwner");
+    const errEl = $("#syncOwnerErr");
+    const doUnlock = async () => {
+      const secret = unlockInput?.value || "";
+      const ok = await verifyOwnerSecret(secret);
+      if (!ok) {
+        if (errEl) {
+          errEl.style.display = "block";
+          errEl.textContent = isRu ? "Неверный код владельца." : "Invalid owner secret.";
+        }
+        SoundEngine.errorInTextBox();
+        return;
+      }
+      SoundEngine.confirm();
+      loadSberConfig();
+      openPsnSyncDetailsModal();
+    };
+    unlockBtn?.addEventListener("click", doUnlock);
+    unlockInput?.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        doUnlock();
+      }
+    });
+
+    $("#btnLockSyncOwner")?.addEventListener("click", () => {
+      lockOwnerSession();
+      loadSberConfig();
+      SoundEngine.cancel();
+      openPsnSyncDetailsModal();
+      applyLanguageAndTelemetry();
+    });
+
     const idInput = $("#inputLivePsnId");
     const proxyInput = $("#inputLiveBrawlProxy");
     const saveBtn = $("#btnSaveLiveSyncCfg");
 
     saveBtn?.addEventListener("click", () => {
-      const nextPsnId = (idInput?.value || "").trim();
-      const nextProxy = (proxyInput?.value || "").trim().replace(/\/+$/, "");
-      saveLiveSyncSettings({
-        psnOnlineId: nextPsnId,
-        brawlProxyUrl: nextProxy,
-        psnProxyUrl: nextProxy
-      });
-      SoundEngine.confirm();
-      showToast(
-        isRu ? "Настройки Live сохранены" : "Live Settings Saved",
-        nextPsnId ? `PSN ID: ${nextPsnId} · Проверка эфира...` : (isRu ? "Параметры прокси сохранены" : "Proxy settings saved"),
-        PS5Icons.check
-      );
-      brawlService.fetchLiveProfile(true);
-      psnService.syncNow().then(() => {
-        applyLanguageAndTelemetry();
-        if ($("#modalTrophyCollection")?.classList.contains("active")) renderTrophyCollectionModal();
-      });
+      try {
+        const nextPsnId = (idInput?.value || "").trim();
+        const nextProxy = (proxyInput?.value || "").trim().replace(/\/+$/, "");
+        saveLiveSyncSettings({
+          psnOnlineId: nextPsnId,
+          brawlProxyUrl: nextProxy,
+          psnProxyUrl: nextProxy
+        });
+        SoundEngine.confirm();
+        showToast(
+          isRu ? "Настройки Live сохранены" : "Live Settings Saved",
+          nextPsnId ? `PSN ID: ${nextPsnId} · Проверка эфира...` : (isRu ? "Параметры прокси сохранены" : "Proxy settings saved"),
+          PS5Icons.check
+        );
+        brawlService.fetchLiveProfile(true);
+        psnService.syncNow().then(() => {
+          applyLanguageAndTelemetry();
+          if ($("#modalTrophyCollection")?.classList.contains("active")) renderTrophyCollectionModal();
+        });
+      } catch (err) {
+        SoundEngine.error();
+        showToast(isRu ? "Доступ ограничен" : "Locked", err.message, PS5Icons.warning);
+      }
     });
   }, 30);
 }
@@ -2854,10 +2941,10 @@ function openMediaGalleryModal(options = {}) {
         </div>
         <p class="ps5-mg-empty-desc">
           ${isRu
-            ? "Чтобы скриншоты с вашей PS5 автоматически появлялись здесь: 1) на консоли включите «Автоотправка» клипов и снимков (облако PS App хранит их 14 дней, сайт кэширует навсегда); 2) укажите актуальный PSN_NPSSO в GitHub Secrets или Cloudflare Worker."
-            : "To display your PS5 screenshots here automatically: 1) enable Auto-Upload under PS5 Captures settings; 2) configure an active PSN_NPSSO token in GitHub Secrets or Cloudflare Worker."}
+            ? "Скриншоты с PS5 загружаются автоматически из облака PlayStation Cloud Media Gallery после активации синхронизации владельцем."
+            : "PS5 screenshots sync automatically from PlayStation Cloud Media Gallery once configured by the site owner."}
         </p>
-        ${isLocalHost && allCaptures.length === 0 ? `
+        ${isLocalHost && isOwnerAuthorized() && allCaptures.length === 0 ? `
           <div class="ps5-mg-local-sync">
             <input id="inputLocalNpssoSync" type="password" placeholder="${isRu ? 'Вставьте 64-символьный PSN npsso для локальной загрузки...' : 'Paste 64-char PSN npsso to sync locally...'}" />
             <button type="button" id="btnLocalNpssoSync" class="ps5-btn-sec ps5-btn-sec--sm">${isRu ? "Загрузить скрины" : "Fetch Captures"}</button>
@@ -3796,6 +3883,15 @@ function handleAction(action) {
     return;
   }
   if (action === "act:psn_disconnect") {
+    if (!isOwnerAuthorized()) {
+      SoundEngine.error();
+      showToast(
+        state.lang === "ru" ? "Доступ ограничен" : "Owner Only",
+        state.lang === "ru" ? "Сброс кэша доступен только владельцу сайта." : "Only the site owner can reset data.",
+        PS5Icons.warning
+      );
+      return;
+    }
     closeModal();
     psnService.disconnect();
     SoundEngine.cancel();
@@ -4384,9 +4480,11 @@ async function loadSberConfig() {
   }
 
   let localSavedUrl = null;
-  try {
-    localSavedUrl = localStorage.getItem('ps5_donate_url');
-  } catch (_) {}
+  if (isOwnerAuthorized()) {
+    try {
+      localSavedUrl = localStorage.getItem('ps5_donate_url');
+    } catch (_) {}
+  }
   if (localSavedUrl && typeof localSavedUrl === 'string') {
     const trimmed = localSavedUrl.trim();
     if (trimmed.startsWith('http') && !trimmed.includes('ваш_никнейм') && !trimmed.includes('your_nickname')) {
@@ -4396,6 +4494,14 @@ async function loadSberConfig() {
         sberConfig.nickname = match[1];
       }
     }
+  }
+
+  const sberDrawer = $("#sberSettingsDrawer");
+  if (sberDrawer) {
+    sberDrawer.hidden = !isOwnerAuthorized();
+  }
+  if (!isOwnerAuthorized() && $("#sberSettingsPanel")) {
+    $("#sberSettingsPanel").style.display = "none";
   }
 
   // Ensure target_url is valid and persistent
@@ -4507,6 +4613,11 @@ function initSberTips() {
   const statusEl = $("#sberSaveStatus");
   if (saveBtn && urlInput) {
     saveBtn.addEventListener("click", async () => {
+      if (!isOwnerAuthorized()) {
+        SoundEngine.error();
+        showToast("Доступ ограничен", "Изменять ссылку может только владелец сайта.", PS5Icons.warning);
+        return;
+      }
       const newUrl = urlInput.value.trim();
       if (!newUrl || !newUrl.startsWith("http") || newUrl.includes("ваш_никнейм") || newUrl.includes("your_nickname")) {
         SoundEngine.errorInTextBox();
@@ -4745,7 +4856,7 @@ async function renderOwnerTab() {
   const feedBox = $("#ownerRequestsFeed");
   const list = $("#ownerRequestsList");
 
-  if (!isOwnerUnlocked) {
+  if (!isOwnerAuthorized()) {
     authBox.hidden = false;
     feedBox.hidden = true;
     return;
@@ -4754,7 +4865,7 @@ async function renderOwnerTab() {
   authBox.hidden = true;
   feedBox.hidden = false;
 
-  const pin = $("#inputOwnerPin")?.value || "";
+  const pin = $("#inputOwnerPin")?.value || getVerifiedOwnerSecret() || "";
   try {
     const requests = await FriendsService.getFriendRequests(pin);
     if (!requests || requests.length === 0) {
@@ -4850,7 +4961,7 @@ async function renderOwnerTab() {
     });
 
   } catch (err) {
-    isOwnerUnlocked = false;
+    lockOwnerSession();
     authBox.hidden = false;
     feedBox.hidden = true;
     const errEl = $("#ownerAuthError");
@@ -4937,16 +5048,18 @@ function initFriendsSystem() {
   $("#btnUnlockOwner")?.addEventListener("click", async () => {
     const pin = $("#inputOwnerPin")?.value || "";
     try {
+      const ok = await verifyOwnerSecret(pin);
+      if (!ok) throw new Error("Неверный код владельца");
       await FriendsService.getFriendRequests(pin);
-      isOwnerUnlocked = true;
       $("#ownerAuthError").hidden = true;
       SoundEngine.confirm();
+      loadSberConfig();
       renderOwnerTab();
     } catch (err) {
       const errEl = $("#ownerAuthError");
       if (errEl) {
         errEl.hidden = false;
-        errEl.textContent = err.message || "Неверный ПИН-код";
+        errEl.textContent = err.message || "Неверный код владельца";
       }
       SoundEngine.errorInTextBox();
     }
