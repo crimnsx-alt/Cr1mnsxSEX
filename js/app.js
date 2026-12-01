@@ -16,18 +16,12 @@ import {
   controlCenterItems,
   searchCatalog,
   defaultProfileTelemetry
-} from "./data.js?v=20261125_fast_v2";
+} from "./data.js?v=20261201_no_sound";
 import { FriendsService, PRESET_AVATARS, escapeHtml } from "./friends-service.js";
 import { psnService } from "./psn-service.js";
 import { SoundEngine } from "./sound.js";
-import {
-  PS5_SOUND_CATALOG,
-  PS5_SOUND_MANIFEST_STATS,
-  PS5_SOUND_CATEGORIES,
-  getSoundEntry
-} from "./sound-catalog.js";
 import { PS5Icons } from "./icons.js";
-import { PS5ParticleEngine } from "./particles.js";
+import { PS5ParticleEngine } from "./particles.js?v=20261126_eco_m1";
 import { twitchService } from "./twitch-service.js?v=20261125_fast_v2";
 import { youtubeService } from "./youtube-service.js?v=20261125_fast_v2";
 import { brawlService } from "./brawl-service.js?v=20261125_fast_v2";
@@ -49,9 +43,7 @@ const state = {
   widgetPreset: "default",
   trophyFilter: "all",
   trophySearch: "",
-  activeGameDetailId: null,
-  soundLibrarySearch: "",
-  soundLibraryFilter: "all"
+  activeGameDetailId: null
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -109,7 +101,6 @@ function hydrateStaticIcons() {
   $("#iconOptionsDots").innerHTML = PS5Icons.dots;
   $("#iconHeroTrophy").innerHTML = PS5Icons.trophy;
   $("#iconScrollDown").innerHTML = PS5Icons.chevronDown;
-  $("#iconCcMusic").innerHTML = PS5Icons.music;
   $("#iconSearchModal").innerHTML = PS5Icons.search;
 
   $("#ctxIconInfo").innerHTML = PS5Icons.info;
@@ -131,7 +122,6 @@ function hydrateStaticIcons() {
   updateNetworkWidgetStatus();
   renderWelcomeBatteryRings();
   renderControllerHints();
-  updateMuteButtonUI();
 }
 
 let selectedAvatarId = PRESET_AVATARS[0].id;
@@ -239,7 +229,6 @@ const AMBIENT_THEMES = {
   simpsons: { primary: "#eab308", secondary: "#3b82f6", ambientA: "rgba(234, 179, 8, 0.28)", ambientB: "rgba(59, 130, 246, 0.18)" },
   "doom-classic": { primary: "#dc2626", secondary: "#ea580c", ambientA: "rgba(220, 38, 38, 0.32)", ambientB: "rgba(234, 88, 12, 0.22)" },
   library: { primary: "#6366f1", secondary: "#38bdf8", ambientA: "rgba(99, 102, 241, 0.28)", ambientB: "rgba(56, 189, 248, 0.18)" },
-  "ps5-media-audio": { primary: "#0ea5e9", secondary: "#34d399", ambientA: "rgba(14, 165, 233, 0.28)", ambientB: "rgba(52, 211, 153, 0.18)" },
   "media-gallery": { primary: "#06b6d4", secondary: "#3b82f6", ambientA: "rgba(6, 182, 212, 0.28)", ambientB: "rgba(59, 130, 246, 0.18)" },
   youtube: { primary: "#ff164a", secondary: "#f43f5e", ambientA: "rgba(255, 22, 74, 0.28)", ambientB: "rgba(244, 63, 94, 0.16)" },
   twitch: { primary: "#9146ff", secondary: "#a855f7", ambientA: "rgba(145, 70, 255, 0.30)", ambientB: "rgba(168, 85, 247, 0.18)" }
@@ -724,9 +713,6 @@ function applyLanguageAndTelemetry() {
   $("#lblTrophiesProjectBadge").textContent = S("trophiesProjectBadge");
   $("#lblCcCurrentTag").textContent = S("ccCurrentTag");
   $("#ccBtnResume").textContent = S("ccResumeBtn");
-  $("#lblCcMusicTag").textContent = S("ccMusicTag");
-  $("#lblCcMusicTitle").textContent = S("ccMusicTitle");
-  $("#lblCcMusicArtist").textContent = S("ccMusicArtist");
   $("#lblCcNetworkTag").textContent = S("ccNetworkTag");
   $("#lblCcNetworkSub").textContent = S("ccNetworkSub");
   $("#ccBtnProfile").textContent = S("ccProfileBtn");
@@ -1029,6 +1015,14 @@ function renderActiveView() {
       renderGameHubContent(item);
     }
   }
+
+  if (particleEngine) {
+    if (particleEngine.isOverlayActive() || !document.hasFocus()) {
+      particleEngine.stop();
+    } else if (state.particlesEnabled) {
+      particleEngine.start();
+    }
+  }
 }
 
 function renderExploreView(item) {
@@ -1324,12 +1318,6 @@ function handleControlCenterAction(action) {
   } else if (action === "gamebase") {
     closeControlCenter();
     openGameBaseModal();
-  } else if (action === "music") {
-    const playing = SoundEngine.toggleAmbient();
-    showToast(state.lang === "ru" ? "Музыка PS5" : "PS5 Music", playing ? (state.lang === "ru" ? "Воспроизведение Emaj9 включено" : "Ambient Synth Playing") : (state.lang === "ru" ? "Пауза" : "Paused"), PS5Icons.music);
-  } else if (action === "sound") {
-    closeControlCenter();
-    openSoundModal();
   } else if (action === "mic") {
     toggleMic();
   } else if (action === "accessories") {
@@ -1404,160 +1392,6 @@ function openPowerModal() {
       }
     });
   });
-}
-
-function openSoundModal() {
-  const isRu = state.lang === "ru";
-  const html = `
-    <div style="display:flex; flex-direction:column; gap:14px; margin-top:12px;">
-      <!-- System Sounds Master Toggle -->
-      <div style="background:rgba(255,255,255,0.04); padding:14px 18px; border-radius:14px; border:1px solid rgba(255,255,255,0.08); display:flex; justify-content:space-between; align-items:center;">
-        <div>
-          <div style="font-weight:600; font-size:14px;">${isRu ? "Системные звуки PS5 (System Sounds)" : "PS5 System Sounds"}</div>
-          <div style="font-size:12px; color:var(--ps5-text-muted);">${isRu ? "Воспроизведение оригинальных звуковых эффектов PS5" : "Original PlayStation 5 system audio effects"}</div>
-        </div>
-        <button class="ps5-btn-sec ps5-btn-sec--sm" id="btnModalToggleSystemSounds" type="button">
-          ${SoundEngine.systemSoundsEnabled ? "ON" : "OFF"}
-        </button>
-      </div>
-
-      <!-- Navigation Volume -->
-      <div style="background:rgba(255,255,255,0.04); padding:14px 18px; border-radius:14px; border:1px solid rgba(255,255,255,0.08);">
-        <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
-          <span style="font-weight:600; font-size:14px;">${isRu ? "Громкость навигации (Navigation Volume)" : "Navigation Volume (Focus Move)"}</span>
-          <span id="soundNavLabel" style="color:var(--ps5-text-muted); font-size:13px;">${Math.round(SoundEngine.navVolume * 100)}%</span>
-        </div>
-        <input id="soundNavSlider" type="range" min="0" max="1" step="0.05" value="${SoundEngine.navVolume}" style="width:100%; accent-color:#ffffff;" />
-      </div>
-
-      <!-- Interface Volume -->
-      <div style="background:rgba(255,255,255,0.04); padding:14px 18px; border-radius:14px; border:1px solid rgba(255,255,255,0.08);">
-        <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
-          <span style="font-weight:600; font-size:14px;">${isRu ? "Громкость интерфейса (Interface Volume)" : "Interface Volume (Enter / Cancel / Modals)"}</span>
-          <span id="soundUiLabel" style="color:var(--ps5-text-muted); font-size:13px;">${Math.round(SoundEngine.uiVolume * 100)}%</span>
-        </div>
-        <input id="soundUiSlider" type="range" min="0" max="1" step="0.05" value="${SoundEngine.uiVolume}" style="width:100%; accent-color:#ffffff;" />
-      </div>
-
-      <!-- Notification Volume -->
-      <div style="background:rgba(255,255,255,0.04); padding:14px 18px; border-radius:14px; border:1px solid rgba(255,255,255,0.08);">
-        <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
-          <span style="font-weight:600; font-size:14px;">${isRu ? "Громкость уведомлений (Notification Volume)" : "Notification Volume (Toasts / Trophies)"}</span>
-          <span id="soundNotifLabel" style="color:var(--ps5-text-muted); font-size:13px;">${Math.round(SoundEngine.notifVolume * 100)}%</span>
-        </div>
-        <input id="soundNotifSlider" type="range" min="0" max="1" step="0.05" value="${SoundEngine.notifVolume}" style="width:100%; accent-color:#ffffff;" />
-      </div>
-
-      <!-- Home Screen Ambient Music (Preserved!) -->
-      <div style="background:rgba(255,255,255,0.04); padding:14px 18px; border-radius:14px; border:1px solid rgba(255,255,255,0.08);">
-        <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
-          <span style="font-weight:600; font-size:14px;">${isRu ? "Музыка главного меню (PS5 Ambient Synth Emaj9)" : "Home Screen Ambient Music (Emaj9 Synth)"}</span>
-          <span id="soundMusicLabel" style="color:var(--ps5-text-muted); font-size:13px;">${Math.round(SoundEngine.musicVolume * 100)}%</span>
-        </div>
-        <input id="soundMusicSlider" type="range" min="0" max="1" step="0.05" value="${SoundEngine.musicVolume}" style="width:100%; accent-color:#ffffff;" />
-      </div>
-
-      <!-- Test Sound Section -->
-      <div style="background:rgba(255,255,255,0.04); padding:14px 18px; border-radius:14px; border:1px solid rgba(255,255,255,0.08);">
-        <div style="margin-bottom:6px;">
-          <span style="font-weight:600; font-size:14px;">${isRu ? "Проверка оригинальных звуков (Test Sound)" : "Test Original System Audio"}</span>
-          <div style="font-size:12px; color:var(--ps5-text-muted); margin-top:2px;">
-            ${isRu ? "Проверка воспроизведения файлов из каталога assets/audio/" : "Verify audio file playback from assets/audio/ directory"}
-          </div>
-        </div>
-        <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
-          <button class="ps5-btn-sec ps5-btn-sec--sm" id="btnTestSoundNav" type="button">${isRu ? "▶ Навигация (Focus Move)" : "▶ Nav (Focus Move)"}</button>
-          <button class="ps5-btn-sec ps5-btn-sec--sm" id="btnTestSoundUi" type="button">${isRu ? "▶ Интерфейс (Enter)" : "▶ UI (Enter)"}</button>
-          <button class="ps5-btn-sec ps5-btn-sec--sm" id="btnTestSoundNotif" type="button">${isRu ? "▶ Уведомление (Trophy)" : "▶ Notif (Trophy)"}</button>
-        </div>
-        <div id="testSoundStatus" style="font-size:12px; color:#38bdf8; margin-top:10px; display:none; line-height:1.4;"></div>
-      </div>
-
-      <div style="background:rgba(255,255,255,0.04); padding:14px 18px; border-radius:14px; border:1px solid rgba(255,255,255,0.08); display:flex; justify-content:space-between; align-items:center;">
-        <div>
-          <div style="font-weight:600; font-size:14px;">${isRu ? "Устройство вывода звука" : "Audio Output Device"}</div>
-          <div style="font-size:12.5px; color:var(--ps5-text-muted);">PULSE Explore™ Wireless Earbuds · 3D Audio</div>
-        </div>
-        <span style="font-size:12px; color:var(--ps5-green); font-weight:600;">${isRu ? "Подключено" : "Connected"}</span>
-      </div>
-    </div>
-  `;
-
-  openModal({
-    tag: isRu ? "НАСТРОЙКИ ЗВУКА" : "SOUND SETTINGS",
-    title: isRu ? "Звук" : "Sound",
-    subtitle: isRu ? "Регулировка уровней громкости и аудиосистемы PS5" : "Adjust volume levels and PS5 audio channels",
-    content: html,
-    actions: [
-      {
-        text: SoundEngine.muted ? (isRu ? "Включить весь звук" : "Unmute All") : (isRu ? "Отключить весь звук" : "Mute All"),
-        primary: false,
-        action: "sound_mute"
-      }
-    ]
-  });
-
-  const toggleSysBtn = $("#btnModalToggleSystemSounds");
-  if (toggleSysBtn) {
-    toggleSysBtn.addEventListener("click", () => {
-      const next = !SoundEngine.systemSoundsEnabled;
-      SoundEngine.setSystemSoundsEnabled(next);
-      toggleSysBtn.textContent = next ? "ON" : "OFF";
-      if (next) SoundEngine.switchOn();
-      else SoundEngine.switchOff();
-    });
-  }
-
-  $("#soundNavSlider")?.addEventListener("input", (e) => {
-    const val = parseFloat(e.target.value);
-    SoundEngine.setNavVolume(val);
-    const lbl = $("#soundNavLabel");
-    if (lbl) lbl.textContent = `${Math.round(val * 100)}%`;
-  });
-
-  $("#soundUiSlider")?.addEventListener("input", (e) => {
-    const val = parseFloat(e.target.value);
-    SoundEngine.setUiVolume(val);
-    const lbl = $("#soundUiLabel");
-    if (lbl) lbl.textContent = `${Math.round(val * 100)}%`;
-  });
-
-  $("#soundNotifSlider")?.addEventListener("input", (e) => {
-    const val = parseFloat(e.target.value);
-    SoundEngine.setNotifVolume(val);
-    const lbl = $("#soundNotifLabel");
-    if (lbl) lbl.textContent = `${Math.round(val * 100)}%`;
-  });
-
-  $("#soundMusicSlider")?.addEventListener("input", (e) => {
-    const val = parseFloat(e.target.value);
-    SoundEngine.setMusicVolume(val);
-    const lbl = $("#soundMusicLabel");
-    if (lbl) lbl.textContent = `${Math.round(val * 100)}%`;
-  });
-
-  const runTest = (channel) => {
-    const res = SoundEngine.testSound(channel);
-    const statusEl = $("#testSoundStatus");
-    if (statusEl) {
-      statusEl.style.display = "block";
-      if (res.isLoaded) {
-        statusEl.style.color = "#22c55e";
-        statusEl.textContent = isRu
-          ? `✓ Оригинальный звук «${res.soundKey}» (${res.file}) успешно воспроизведен.`
-          : `✓ Original sound "${res.soundKey}" (${res.file}) played successfully.`;
-      } else {
-        statusEl.style.color = "#f59e0b";
-        statusEl.textContent = isRu
-          ? `⚠ Аудиофайл «${res.file}» отсутствует в assets/audio/. Для воспроизведения поместите оригинальный файл в папку.`
-          : `⚠ Audio file "${res.file}" is missing from assets/audio/. Place the original file in the directory to enable sound.`;
-      }
-    }
-  };
-
-  $("#btnTestSoundNav")?.addEventListener("click", () => runTest("nav"));
-  $("#btnTestSoundUi")?.addEventListener("click", () => runTest("ui"));
-  $("#btnTestSoundNotif")?.addEventListener("click", () => runTest("notif"));
 }
 
 function openAccessoriesModal() {
@@ -2076,11 +1910,6 @@ function renderSettingsDetail(secId) {
   const box = $("#settingsDetail");
   if (!box) return;
 
-  if (sec.id === "ps5_sounds" || sec.isSoundLibrary) {
-    renderSoundLibrarySettings(box);
-    return;
-  }
-
   const secTitle = t(sec.title) || (state.lang === "ru" ? "Параметры" : "Settings");
   box.innerHTML = `
     <h3 style="font-size:20px;font-weight:400;display:flex;align-items:center;gap:10px;">${sec.icon || ""}<span>${secTitle}</span></h3>
@@ -2092,28 +1921,12 @@ function renderSettingsDetail(secId) {
     row.className = "settings-item-card";
 
     let btnHtml = "";
-    if (item.slider) {
-      let val = 0.8;
-      if (item.slider === "nav_vol") val = SoundEngine.navVolume;
-      else if (item.slider === "ui_vol") val = SoundEngine.uiVolume;
-      else if (item.slider === "notif_vol") val = SoundEngine.notifVolume;
-
-      btnHtml = `
-        <div style="display:flex; align-items:center; gap:12px; width:220px;">
-          <input type="range" min="0" max="1" step="0.05" value="${val}" data-slider-type="${item.slider}" style="width:100%; accent-color:#ffffff;" />
-          <span class="ps5-settings-slider-lbl" style="font-size:12.5px; color:var(--ps5-text-muted); min-width:38px; text-align:right;">${Math.round(val * 100)}%</span>
-        </div>
-      `;
-    } else if (item.action) {
+    if (item.action) {
       btnHtml = `<button class="ps5-btn-sec ps5-btn-sec--sm" data-act="${item.action}" type="button">${S("openCta")}</button>`;
     } else if (item.toggle === "lang") {
       btnHtml = `<button class="ps5-btn-sec ps5-btn-sec--sm" data-toggle="lang" type="button">${state.lang === "ru" ? "Switch to EN" : "Переключить на RU"}</button>`;
     } else if (item.toggle === "particles") {
       btnHtml = `<button class="ps5-btn-sec ps5-btn-sec--sm" data-toggle="particles" type="button">${state.particlesEnabled ? "ON" : "OFF"}</button>`;
-    } else if (item.toggle === "ambient") {
-      btnHtml = `<button class="ps5-btn-sec ps5-btn-sec--sm" data-toggle="ambient" type="button">${SoundEngine.ambientPlaying ? "ON" : "OFF"}</button>`;
-    } else if (item.toggle === "system_sounds" || item.toggle === "sfx") {
-      btnHtml = `<button class="ps5-btn-sec ps5-btn-sec--sm" data-toggle="system_sounds" type="button">${SoundEngine.systemSoundsEnabled ? "ON" : "OFF"}</button>`;
     }
 
     row.innerHTML = `
@@ -2124,33 +1937,10 @@ function renderSettingsDetail(secId) {
       ${btnHtml}
     `;
 
-    const slider = row.querySelector("input[type='range']");
-    if (slider) {
-      slider.addEventListener("input", (e) => {
-        const val = parseFloat(e.target.value);
-        const stype = e.target.dataset.sliderType;
-        const lbl = row.querySelector(".ps5-settings-slider-lbl");
-        if (lbl) lbl.textContent = `${Math.round(val * 100)}%`;
-
-        if (stype === "nav_vol") SoundEngine.setNavVolume(val);
-        else if (stype === "ui_vol") SoundEngine.setUiVolume(val);
-        else if (stype === "notif_vol") SoundEngine.setNotifVolume(val);
-      });
-    }
-
     const btn = row.querySelector("button");
     if (btn) {
       btn.addEventListener("click", () => {
-        if (btn.dataset.act === "test_sound") {
-          const res = SoundEngine.testSound("ui");
-          showToast(
-            state.lang === "ru" ? "Проверка звука PS5" : "PS5 Audio Test",
-            res.isLoaded
-              ? (state.lang === "ru" ? `✓ Звук «${res.soundKey}» (${res.file}) воспроизведен` : `✓ Sound "${res.soundKey}" (${res.file}) played`)
-              : (state.lang === "ru" ? `⚠ Файл «${res.file}» отсутствует в assets/audio/` : `⚠ File "${res.file}" missing in assets/audio/`),
-            res.isLoaded ? PS5Icons.soundOn : PS5Icons.soundMuted
-          );
-        } else if (btn.dataset.act) {
+        if (btn.dataset.act) {
           closeSettings();
           handleAction(btn.dataset.act);
         } else if (btn.dataset.toggle === "lang") {
@@ -2158,311 +1948,15 @@ function renderSettingsDetail(secId) {
           applyLanguageAndTelemetry();
           renderSettingsNav();
           renderSettingsDetail(state.settingsSection);
-          SoundEngine.changePanel();
         } else if (btn.dataset.toggle === "particles") {
           state.particlesEnabled = !state.particlesEnabled;
           particleEngine?.setPaused(!state.particlesEnabled);
           btn.textContent = state.particlesEnabled ? "ON" : "OFF";
-          if (state.particlesEnabled) SoundEngine.switchOn();
-          else SoundEngine.switchOff();
-        } else if (btn.dataset.toggle === "ambient") {
-          const playing = SoundEngine.toggleAmbient();
-          btn.textContent = playing ? "ON" : "OFF";
-          if (playing) SoundEngine.switchOn();
-          else SoundEngine.switchOff();
-        } else if (btn.dataset.toggle === "system_sounds" || btn.dataset.toggle === "sfx") {
-          const next = !SoundEngine.systemSoundsEnabled;
-          SoundEngine.setSystemSoundsEnabled(next);
-          btn.textContent = next ? "ON" : "OFF";
-          if (next) SoundEngine.switchOn();
-          else SoundEngine.switchOff();
         }
       });
     }
     box.appendChild(row);
   });
-}
-
-/* =========================================================================
-   TASK 11: PS5 SYSTEM SOUND TEST CENTER & INTERACTIVE CATALOG
-   ========================================================================= */
-
-function renderSoundLibrarySettings(box) {
-  const isRu = state.lang === "ru";
-  
-  box.innerHTML = `
-    <div class="ps5-sl-header">
-      <div class="ps5-sl-title-group">
-        <h3 class="ps5-sl-title">${PS5Icons.soundOn} <span>${isRu ? "Системные звуки PlayStation®5" : "PlayStation®5 System Sounds"}</span></h3>
-        <p class="ps5-sl-sub">${isRu ? "Оригинальная коллекция 45 звуковых эффектов PS5 (Khinsider Gamerip 2020) с распределением по системным действиям" : "Official 45 PS5 sound effects collection (Khinsider Gamerip 2020) mapped to system events"}</p>
-      </div>
-      <div class="ps5-sl-chips">
-        <span class="ps5-sl-chip active">✓ 26 ${isRu ? "Активных" : "Active"}</span>
-        <span class="ps5-sl-chip reserved">★ 4 ${isRu ? "В резерве" : "Reserved"}</span>
-        <span class="ps5-sl-chip missing">⚠ 15 ${isRu ? "Отсутствуют" : "Missing"}</span>
-      </div>
-    </div>
-
-    <!-- Global Volume & Test Controls -->
-    <div class="ps5-sl-controls-card">
-      <div class="ps5-sl-vol-col">
-        <div class="ps5-sl-vol-header">
-          <span>${isRu ? "Общая громкость (Master Volume)" : "Master Volume"}</span>
-          <span id="slMasterVolVal" class="ps5-sl-vol-num">${Math.round(SoundEngine.masterVolume * 100)}%</span>
-        </div>
-        <input type="range" id="slMasterVolSlider" min="0" max="1" step="0.05" value="${SoundEngine.masterVolume}" style="width:100%; accent-color:#ffffff;" />
-      </div>
-
-      <div class="ps5-sl-vol-col">
-        <div class="ps5-sl-vol-header">
-          <span>${isRu ? "Громкость интерфейса (SFX Volume)" : "Interface & SFX Volume"}</span>
-          <span id="slSfxVolVal" class="ps5-sl-vol-num">${Math.round(SoundEngine.uiVolume * 100)}%</span>
-        </div>
-        <input type="range" id="slSfxVolSlider" min="0" max="1" step="0.05" value="${SoundEngine.uiVolume}" style="width:100%; accent-color:#ffffff;" />
-      </div>
-
-      <div class="ps5-sl-btns-row">
-        <button type="button" class="sber-btn-primary" id="btnTestAllActiveSounds">
-          <span id="btnTestAllIcon">▶</span>
-          <span id="btnTestAllLabel">${isRu ? "Протестировать все активные звуки" : "Test All Active Sounds"}</span>
-        </button>
-        <button type="button" class="ps5-btn-sec ps5-btn-sec--sm" id="slBtnToggleMute">
-          ${SoundEngine.muted ? (isRu ? "Включить звук" : "Unmute") : (isRu ? "Выключить звук" : "Mute")}
-        </button>
-      </div>
-    </div>
-
-    <!-- Search & Filter Bar -->
-    <div class="ps5-sl-search-wrap">
-      <div class="ps5-sl-search-box">
-        <span class="ps5-sl-search-icon" style="color:rgba(255,255,255,0.4); display:flex; align-items:center;">${PS5Icons.search}</span>
-        <input type="text" id="slSearchInput" placeholder="${isRu ? "Поиск звука по названию, действию или категории..." : "Search sounds by name, action, or category..."}" value="${escapeHtml(state.soundLibrarySearch || "")}" />
-        ${state.soundLibrarySearch ? `<button type="button" id="slSearchClear" class="ps5-sl-clear-btn">✕</button>` : ""}
-      </div>
-      <div class="ps5-sl-filter-pills" id="slFilterPills">
-        <button type="button" class="sl-pill${state.soundLibraryFilter === "all" ? " is-active" : ""}" data-filter="all">${isRu ? "Все (45)" : "All (45)"}</button>
-        <button type="button" class="sl-pill${state.soundLibraryFilter === "active" ? " is-active" : ""}" data-filter="active">${isRu ? "Активные (26)" : "Active (26)"}</button>
-        <button type="button" class="sl-pill${state.soundLibraryFilter === "reserved" ? " is-active" : ""}" data-filter="reserved">${isRu ? "В резерве (4)" : "Reserved (4)"}</button>
-        <button type="button" class="sl-pill${state.soundLibraryFilter === "missing" ? " is-active" : ""}" data-filter="missing">${isRu ? "Отсутствуют (15)" : "Missing (15)"}</button>
-        <button type="button" class="sl-pill${state.soundLibraryFilter === "navigation" ? " is-active" : ""}" data-filter="navigation">${isRu ? "Навигация" : "Navigation"}</button>
-        <button type="button" class="sl-pill${state.soundLibraryFilter === "confirmation" ? " is-active" : ""}" data-filter="confirmation">${isRu ? "Подтверждение" : "Confirmation"}</button>
-        <button type="button" class="sl-pill${state.soundLibraryFilter === "system_menu" ? " is-active" : ""}" data-filter="system_menu">${isRu ? "Меню" : "Menus"}</button>
-        <button type="button" class="sl-pill${state.soundLibraryFilter === "notifications" ? " is-active" : ""}" data-filter="notifications">${isRu ? "Уведомления" : "Notifications"}</button>
-        <button type="button" class="sl-pill${state.soundLibraryFilter === "trophies" ? " is-active" : ""}" data-filter="trophies">${isRu ? "Призы" : "Trophies"}</button>
-        <button type="button" class="sl-pill${state.soundLibraryFilter === "input" ? " is-active" : ""}" data-filter="input">${isRu ? "Ввод текста" : "Input"}</button>
-      </div>
-    </div>
-
-    <!-- Sound Cards List -->
-    <div class="ps5-sl-list" id="slCardsList"></div>
-  `;
-
-  renderSoundCardsList();
-  attachSoundLibraryListeners();
-}
-
-function renderSoundCardsList() {
-  const isRu = state.lang === "ru";
-  const listEl = $("#slCardsList");
-  if (!listEl) return;
-
-  const query = (state.soundLibrarySearch || "").trim().toLowerCase();
-  const filter = state.soundLibraryFilter || "all";
-
-  const filtered = PS5_SOUND_CATALOG.filter(s => {
-    // Category or status filter
-    if (filter === "active" && s.status !== "ACTIVE") return false;
-    if (filter === "reserved" && s.status !== "RESERVED") return false;
-    if (filter === "missing" && s.status !== "MISSING") return false;
-    if (["navigation", "confirmation", "system_menu", "notifications", "trophies", "input", "system", "social", "store", "assistant"].includes(filter)) {
-      if (s.category !== filter) return false;
-    }
-
-    // Search query
-    if (query) {
-      const matchName = s.name.toLowerCase().includes(query);
-      const matchKey = s.key.toLowerCase().includes(query);
-      const matchId = String(s.id) === query;
-      const matchAction = (s.action || "").toLowerCase().includes(query);
-      const matchDesc = (s.description || "").toLowerCase().includes(query);
-      return matchName || matchKey || matchId || matchAction || matchDesc;
-    }
-    return true;
-  });
-
-  if (filtered.length === 0) {
-    listEl.innerHTML = `
-      <div style="padding:48px 20px; text-align:center; color:rgba(255,255,255,0.4); font-size:14px;">
-        ${isRu ? "Звуки не найдены по текущему запросу" : "No sounds found matching criteria"}
-      </div>
-    `;
-    return;
-  }
-
-  listEl.innerHTML = filtered.map(s => {
-    const isMissing = s.status === "MISSING";
-    const isReserved = s.status === "RESERVED";
-    const isActive = s.status === "ACTIVE";
-
-    let badgeClass = "sl-badge--missing";
-    let badgeText = isRu ? "ОТСУТСТВУЕТ" : "MISSING";
-    if (isActive) {
-      badgeClass = "sl-badge--active";
-      badgeText = isRu ? "АКТИВЕН" : "ACTIVE";
-    } else if (isReserved) {
-      badgeClass = "sl-badge--reserved";
-      badgeText = isRu ? "В РЕЗЕРВЕ" : "RESERVED";
-    }
-
-    const durText = s.duration ? `${s.duration}s · 44.1kHz` : (isRu ? "Файл заблокирован на источнике (Cloudflare Turnstile)" : "File blocked by bot protection (Cloudflare Turnstile)");
-
-    return `
-      <div class="ps5-sl-card${isMissing ? " is-missing" : ""}" id="slCard-${s.id}" data-id="${s.id}">
-        <div class="ps5-sl-card-top">
-          <div class="ps5-sl-card-title-row">
-            <span class="ps5-sl-id-badge">#${s.id}</span>
-            <span class="ps5-sl-name">${escapeHtml(s.name)}</span>
-            <span class="ps5-sl-cat-badge">${s.category}</span>
-          </div>
-          <span class="sl-badge ${badgeClass}">${badgeText}</span>
-        </div>
-
-        <p class="ps5-sl-desc">${escapeHtml(s.description)}</p>
-
-        <div class="ps5-sl-meta-row">
-          <span class="ps5-sl-action">
-            <strong>${isRu ? "Назначение:" : "Bound to:"}</strong> ${escapeHtml(s.action || s.targetFeature || "")}
-          </span>
-          <span class="ps5-sl-tech">${durText}</span>
-        </div>
-
-        <div class="ps5-sl-card-footer">
-          <span class="ps5-sl-file-hint">${escapeHtml(s.filename)}</span>
-          ${isMissing ? `
-            <button type="button" class="ps5-sl-btn-play is-disabled" disabled title="${isRu ? "Файл заблокирован защитой сайта" : "File blocked by bot protection"}">
-              ✕ ${isRu ? "Недоступен" : "Unavailable"}
-            </button>
-          ` : `
-            <button type="button" class="ps5-sl-btn-play" data-play-id="${s.id}">
-              <span>▶</span> <span>${isRu ? "Прослушать" : "Play"}</span>
-            </button>
-          `}
-        </div>
-      </div>
-    `;
-  }).join("");
-
-  listEl.querySelectorAll(".ps5-sl-btn-play[data-play-id]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const soundId = parseInt(btn.dataset.playId, 10);
-      const card = $(`#slCard-${soundId}`);
-      if (card) {
-        card.classList.add("is-playing");
-        setTimeout(() => card.classList.remove("is-playing"), 600);
-      }
-      SoundEngine.testSound(soundId);
-    });
-  });
-}
-
-function attachSoundLibraryListeners() {
-  const masterSlider = $("#slMasterVolSlider");
-  const masterVal = $("#slMasterVolVal");
-  if (masterSlider) {
-    masterSlider.addEventListener("input", (e) => {
-      const val = parseFloat(e.target.value);
-      SoundEngine.setMasterVolume(val);
-      if (masterVal) masterVal.textContent = `${Math.round(val * 100)}%`;
-      SoundEngine.sliderLevelMeter();
-    });
-  }
-
-  const sfxSlider = $("#slSfxVolSlider");
-  const sfxVal = $("#slSfxVolVal");
-  if (sfxSlider) {
-    sfxSlider.addEventListener("input", (e) => {
-      const val = parseFloat(e.target.value);
-      SoundEngine.setUiVolume(val);
-      SoundEngine.setNavVolume(val * 0.9);
-      if (sfxVal) sfxVal.textContent = `${Math.round(val * 100)}%`;
-      SoundEngine.sliderLevelMeter();
-    });
-  }
-
-  const muteBtn = $("#slBtnToggleMute");
-  if (muteBtn) {
-    muteBtn.addEventListener("click", () => {
-      const isMuted = SoundEngine.toggle();
-      updateMuteButtonUI();
-      muteBtn.textContent = isMuted ? (state.lang === "ru" ? "Включить звук" : "Unmute") : (state.lang === "ru" ? "Выключить звук" : "Mute");
-      showToast("Аудио PS5", isMuted ? "Звук выключен" : "Звук включен", isMuted ? PS5Icons.soundMuted : PS5Icons.soundOn);
-    });
-  }
-
-  const searchInput = $("#slSearchInput");
-  if (searchInput) {
-    searchInput.addEventListener("input", (e) => {
-      state.soundLibrarySearch = e.target.value;
-      renderSoundCardsList();
-    });
-  }
-
-  const clearBtn = $("#slSearchClear");
-  if (clearBtn) {
-    clearBtn.addEventListener("click", () => {
-      state.soundLibrarySearch = "";
-      if (searchInput) searchInput.value = "";
-      renderSoundCardsList();
-    });
-  }
-
-  const filterPills = $("#slFilterPills");
-  if (filterPills) {
-    filterPills.querySelectorAll(".sl-pill").forEach(pill => {
-      pill.addEventListener("click", () => {
-        filterPills.querySelectorAll(".sl-pill").forEach(p => p.classList.remove("is-active"));
-        pill.classList.add("is-active");
-        state.soundLibraryFilter = pill.dataset.filter || "all";
-        SoundEngine.focusMove();
-        renderSoundCardsList();
-      });
-    });
-  }
-
-  const testAllBtn = $("#btnTestAllActiveSounds");
-  if (testAllBtn) {
-    testAllBtn.addEventListener("click", () => {
-      const isRu = state.lang === "ru";
-      if (SoundEngine._isTestingSequence) {
-        SoundEngine.cancelTesting();
-        testAllBtn.classList.remove("is-testing");
-        $("#btnTestAllIcon").textContent = "▶";
-        $("#btnTestAllLabel").textContent = isRu ? "Протестировать все активные звуки" : "Test All Active Sounds";
-        return;
-      }
-
-      testAllBtn.classList.add("is-testing");
-      $("#btnTestAllIcon").textContent = "⏹";
-      $("#btnTestAllLabel").textContent = isRu ? "Остановить тестирование" : "Stop testing";
-
-      SoundEngine.testAllActiveSounds(
-        (sound, idx, total) => {
-          $("#btnTestAllLabel").textContent = `${isRu ? "Звук" : "Sound"} ${idx + 1} / ${total}: ${sound.name}`;
-          const card = $(`#slCard-${sound.id}`);
-          if (card) {
-            card.classList.add("is-playing");
-            card.scrollIntoView({ behavior: "smooth", block: "nearest" });
-            setTimeout(() => card.classList.remove("is-playing"), 400);
-          }
-        },
-        () => {
-          testAllBtn.classList.remove("is-testing");
-          $("#btnTestAllIcon").textContent = "▶";
-          $("#btnTestAllLabel").textContent = isRu ? "Протестировать все активные звуки" : "Test All Active Sounds";
-        }
-      );
-    });
-  }
 }
 
 // ============================================================
@@ -4124,30 +3618,10 @@ function handleAction(action) {
     if (state.category !== "games") switchCategory("games");
     return selectTile("welcome", true);
   }
-  if (action === "test_sound") {
-    const res = SoundEngine.testSound("ui");
-    return showToast(
-      state.lang === "ru" ? "Проверка звука PS5" : "PS5 Audio Test",
-      res.isLoaded
-        ? (state.lang === "ru" ? `✓ Звук «${res.soundKey}» (${res.file}) воспроизведен` : `✓ Sound "${res.soundKey}" (${res.file}) played`)
-        : (state.lang === "ru" ? `⚠ Файл «${res.file}» отсутствует в assets/audio/` : `⚠ File "${res.file}" missing in assets/audio/`),
-      res.isLoaded ? PS5Icons.soundOn : PS5Icons.soundMuted
-    );
-  }
-  if (action === "sound_mute") {
-    closeModal();
-    SoundEngine.toggle();
-    return updateMuteButtonUI();
-  }
-  if (action === "toggle:ambient") {
-    const playing = SoundEngine.toggleAmbient();
-    return showToast("Музыка PS5", playing ? "Воспроизведение Emaj9 включено" : "Пауза", PS5Icons.music);
-  }
   if (action === "open:settings") return openSettings();
   if (action === "open:cc") return toggleControlCenter();
   if (action === "power") return openPowerModal();
   if (action === "mic") return toggleMic();
-  if (action === "sound") return openSoundModal();
   if (action === "accessories") return openAccessoriesModal();
   if (action === "gamebase") return openGameBaseModal();
   if (action === "notifications") return openNotificationsModal();
@@ -4174,11 +3648,6 @@ function handleAction(action) {
     setTimeout(() => {
       brawlService.openAddFriendDialog();
     }, 120);
-    return;
-  }
-  if (action === "open:ps5_sounds" || action === "modal:ps5_sounds") {
-    state.settingsSection = "ps5_sounds";
-    openSettings();
     return;
   }
   if (action === "modal:trophy_collection" || action === "modal:trophies") return openTrophyCollectionModal();
@@ -4310,14 +3779,6 @@ function updateClock() {
   }
 }
 
-function updateMuteButtonUI() {
-  const btn = $("#muteBtn");
-  const icon = $("#muteIcon");
-  if (!btn || !icon) return;
-  icon.innerHTML = SoundEngine.muted ? PS5Icons.soundMuted : PS5Icons.soundOn;
-  btn.classList.toggle("is-muted", SoundEngine.muted);
-}
-
 // ============================================================
 // Keyboard, Wheel & Context Events
 // ============================================================
@@ -4347,7 +3808,6 @@ function getTopbarItems() {
     $("#tabMedia"),
     $("#btnSberTips"),
     $("#btnLangToggle"),
-    $("#muteBtn"),
     $("#btnSearch"),
     $("#btnNotifications"),
     $("#btnSettings"),
@@ -5547,20 +5007,23 @@ function init() {
   particleEngine = new PS5ParticleEngine($("#ps5Particles"));
   particleEngine.start();
 
+  // Eco-Pause: freeze ambient GPU loops whenever the user focuses IDE/other apps
+  const syncWindowFocusEco = () => {
+    const idle = document.hidden || !document.hasFocus();
+    document.documentElement.classList.toggle("ps5-window-unfocused", idle);
+    if (particleEngine) {
+      if (idle || particleEngine.isOverlayActive()) particleEngine.stop();
+      else if (state.particlesEnabled) particleEngine.start();
+    }
+  };
+  window.addEventListener("blur", syncWindowFocusEco, { passive: true });
+  window.addEventListener("focus", syncWindowFocusEco, { passive: true });
+  document.addEventListener("visibilitychange", syncWindowFocusEco, { passive: true });
+  syncWindowFocusEco();
+
   hydrateStaticIcons();
   applyLanguageAndTelemetry();
   setupWelcomeHubScroll();
-
-  // One-time gesture listener to unlock Web Audio API and start ambient audio smoothly
-  const unlockAudioOnGesture = () => {
-    SoundEngine.unlockAudio();
-    window.removeEventListener("pointerdown", unlockAudioOnGesture);
-    window.removeEventListener("keydown", unlockAudioOnGesture);
-    window.removeEventListener("touchstart", unlockAudioOnGesture);
-  };
-  window.addEventListener("pointerdown", unlockAudioOnGesture, { passive: true });
-  window.addEventListener("keydown", unlockAudioOnGesture, { passive: true });
-  window.addEventListener("touchstart", unlockAudioOnGesture, { passive: true });
 
   $("#tabGames").addEventListener("click", () => switchCategory("games"));
   $("#tabMedia").addEventListener("click", () => switchCategory("media"));
@@ -5590,11 +5053,6 @@ function init() {
     } else if (act === "tab") {
       switchCategory(state.category === "games" ? "media" : "games");
     }
-  });
-  $("#muteBtn").addEventListener("click", () => {
-    SoundEngine.toggle();
-    updateMuteButtonUI();
-    showToast("Аудио PS5", SoundEngine.muted ? "Звук выключен" : "Звук включен", SoundEngine.muted ? PS5Icons.soundMuted : PS5Icons.soundOn);
   });
   $("#btnSearch").addEventListener("click", openSearch);
   $("#btnNotifications")?.addEventListener("click", () => {
@@ -5702,15 +5160,6 @@ function init() {
     handleAction(getActiveItem().btnAction || "modal:psn");
   });
   $("#ccBtnProfile").addEventListener("click", () => handleAction("modal:psn"));
-  $("#ccMusicToggle").addEventListener("click", () => {
-    const playing = SoundEngine.toggleAmbient();
-    showToast("Музыка PS5", playing ? "Воспроизведение включено" : "Пауза", PS5Icons.music);
-  });
-  $("#ccMusicVolume")?.addEventListener("input", (e) => {
-    const val = parseFloat(e.target.value);
-    SoundEngine.setMusicVolume(val);
-    SoundEngine.sliderLevelMeter(val);
-  });
 
   // Overlays Close
   $("#searchCloseBtn").addEventListener("click", closeSearch);

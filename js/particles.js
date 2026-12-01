@@ -13,7 +13,7 @@ export class PS5ParticleEngine {
     this.t = 0;
     this.paused = false;
     this.reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 1.75); // Cap at 1.75 to save 30% fillrate on 3x/Retina screens without visible quality loss
+    this.dpr = Math.min(window.devicePixelRatio || 1, 1.25); // Cap at 1.25 to halve Retina fillrate and reduce MacBook M1 heat
     this.width = 0;
     this.height = 0;
     this.waveGrad = null;
@@ -29,13 +29,16 @@ export class PS5ParticleEngine {
       this.resize();
       this.seedParticles();
       window.addEventListener("resize", () => this.resize(), { passive: true });
-      document.addEventListener("visibilitychange", () => {
-        if (document.hidden) {
+      const syncVisibility = () => {
+        if (document.hidden || !document.hasFocus() || this.isOverlayActive()) {
           this.stop();
-        } else if (!this.paused && !this.isOverlayActive()) {
+        } else if (!this.paused) {
           this.start();
         }
-      }, { passive: true });
+      };
+      document.addEventListener("visibilitychange", syncVisibility, { passive: true });
+      window.addEventListener("blur", () => this.stop(), { passive: true });
+      window.addEventListener("focus", syncVisibility, { passive: true });
     }
   }
 
@@ -70,7 +73,10 @@ export class PS5ParticleEngine {
   isOverlayActive() {
     return (
       document.hidden ||
+      document.documentElement.classList.contains("ps5-window-unfocused") ||
       document.body.classList.contains("view-twitch") ||
+      document.body.classList.contains("view-youtube") ||
+      document.body.classList.contains("view-brawl") ||
       document.body.classList.contains("modal-open") ||
       document.body.classList.contains("hub-active")
     );
@@ -201,16 +207,21 @@ export class PS5ParticleEngine {
       this.drawFrame(0);
       return;
     }
-    if (this.rafId || this.paused || this.isOverlayActive()) return;
+    if (this.rafId || this.paused || this.isOverlayActive() || !document.hasFocus()) return;
     let last = performance.now();
+    let lastDraw = last;
+    const MIN_FRAME_MS = 32; // ~30 FPS cap saves GPU power without visible stutter on soft bokeh
     const tick = (now) => {
-      if (this.isOverlayActive()) {
+      if (this.isOverlayActive() || !document.hasFocus()) {
         this.stop();
         return;
       }
-      const dt = Math.min((now - last) / 1000, 0.05);
-      last = now;
-      this.drawFrame(dt);
+      if (now - lastDraw >= MIN_FRAME_MS) {
+        const dt = Math.min((now - last) / 1000, 0.08);
+        last = now;
+        lastDraw = now;
+        this.drawFrame(dt);
+      }
       this.rafId = requestAnimationFrame(tick);
     };
     this.rafId = requestAnimationFrame(tick);

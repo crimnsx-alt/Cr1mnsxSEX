@@ -44,9 +44,6 @@ export const uiStrings = {
     trophiesProjectBadge: "PlayStation Network",
     ccCurrentTag: "ТЕКУЩИЙ ЭКРАН",
     ccResumeBtn: "Возобновить",
-    ccMusicTag: "МУЗЫКА PS5",
-    ccMusicTitle: "PS5 Ambient Synth",
-    ccMusicArtist: "Эмбиент меню (Emaj9)",
     ccNetworkTag: "GAME BASE И СЕТЬ",
     ccNetworkSub: "PlayStation Network · Статус не проверен",
     ccProfileBtn: "Профиль",
@@ -105,9 +102,6 @@ export const uiStrings = {
     trophiesProjectBadge: "PlayStation Network",
     ccCurrentTag: "CURRENTLY SELECTED",
     ccResumeBtn: "Resume",
-    ccMusicTag: "PS5 MUSIC",
-    ccMusicTitle: "PS5 Ambient Synth",
-    ccMusicArtist: "Emaj9 Menu Soundtrack",
     ccNetworkTag: "GAME BASE & NETWORK",
     ccNetworkSub: "PlayStation Network · Status unverified",
     ccProfileBtn: "Profile",
@@ -391,32 +385,6 @@ export const ribbonCatalog = {
 
   media: [
     {
-      id: "ps5-media-audio",
-      viewType: "game",
-      title: { ru: "Музыка PS5 · Ambient Synth", en: "PS5 Music · Ambient Synth" },
-      publisher: "Web Audio API Synthesizer",
-      kicker: { ru: "Встроенный звуковой движок · Emaj9", en: "Built-in Audio Engine · Emaj9" },
-      desc: {
-        ru: "Генеративная эмбиент-музыка системного меню PlayStation 5 и тактильные звуки навигации интерфейса.",
-        en: "Real-time PlayStation 5 ambient menu soundtrack with tactile UI feedback sounds."
-      },
-      ctaText: { ru: "Включить / Пауза", en: "Play / Pause" },
-      btnAction: "toggle:ambient",
-      secText: { ru: "Control Center", en: "Control Center" },
-      secAction: "open:cc",
-      bg: PS5Icons.makeSceneArt("audio-slot", "TEMPEST 3D AUDIO"),
-      thumb: PS5Icons.makeSceneArt("audio-slot", "MUSIC"),
-      progressPct: 100,
-      playTime: "Tempest 3D Audio",
-      trophies: { platinum: 0, gold: 0, silver: 0, bronze: 0 },
-      activities: [
-        { title: "Запустить эмбиент-синтезатор", type: "Аудиосистема", progress: 100, timeEst: "Web Audio API", thumb: PS5Icons.makeSceneArt("audio-slot"), action: "toggle:ambient" }
-      ],
-      news: [
-        { date: "Audio", title: "Звук меню без внешних файлов", desc: "Плавное звучание Emaj9 с фильтрацией низких частот." }
-      ]
-    },
-    {
       id: "media-gallery",
       viewType: "game",
       title: { ru: "Галерея мультимедиа", en: "Media Gallery" },
@@ -600,27 +568,6 @@ export const settingsSections = [
     ]
   },
   {
-    id: "sound",
-    title: { ru: "Звук", en: "Sound" },
-    icon: PS5Icons.soundOn,
-    items: [
-      { label: { ru: "Фоновая музыка меню (PS5 Ambient Synth)", en: "Home Screen Music (PS5 Ambient Synth)" }, val: "Emaj9 / Bmaj Generative", toggle: "ambient" },
-      { label: { ru: "Системные звуки (System Sounds)", en: "System Sounds (PS5 System Effects)" }, val: { ru: "Оригинальные звуки интерфейса", en: "Original System Audio" }, toggle: "system_sounds" },
-      { label: { ru: "Громкость навигации (Navigation Volume)", en: "Navigation Volume (Focus Move)" }, val: "75%", slider: "nav_vol" },
-      { label: { ru: "Громкость интерфейса (Interface Volume)", en: "Interface Volume (Enter / Cancel / Modals)" }, val: "80%", slider: "ui_vol" },
-      { label: { ru: "Громкость уведомлений (Notification Volume)", en: "Notification Volume (Toasts / Trophies)" }, val: "90%", slider: "notif_vol" },
-      { label: { ru: "Каталог 45 звуков PS5 (Sound Library)", en: "Complete 45 PS5 System Sounds Library" }, val: { ru: "Открыть библиотеку звуков", en: "Open Sound Library" }, action: "open:ps5_sounds" },
-      { label: { ru: "Проверка звука (Test Sound)", en: "Test Sound (Diagnostics)" }, val: { ru: "Воспроизвести тестовый сигнал", en: "Play Test Sound" }, action: "test_sound" }
-    ]
-  },
-  {
-    id: "ps5_sounds",
-    title: { ru: "Системные звуки PS5", en: "PS5 System Sounds" },
-    icon: PS5Icons.soundOn,
-    isSoundLibrary: true,
-    items: []
-  },
-  {
     id: "accessories",
     title: { ru: "Аксессуары", en: "Accessories" },
     icon: PS5Icons.controller,
@@ -656,8 +603,6 @@ export const controlCenterItems = [
   { id: "cc-switcher", icon: PS5Icons.switcher, label: { ru: "Переключатель", en: "Switcher" }, action: "switcher" },
   { id: "cc-notifications", icon: PS5Icons.notifications, label: { ru: "Уведомления", en: "Notifications" }, action: "notifications" },
   { id: "cc-gamebase", icon: PS5Icons.gamebase, label: { ru: "Game Base", en: "Game Base" }, action: "gamebase" },
-  { id: "cc-music", icon: PS5Icons.music, label: { ru: "Музыка", en: "Music" }, action: "music" },
-  { id: "cc-sound", icon: PS5Icons.soundOn, label: { ru: "Звук", en: "Sound" }, action: "sound" },
   { id: "cc-mic", icon: PS5Icons.mic, label: { ru: "Микрофон", en: "Mic" }, action: "mic" },
   { id: "cc-accessories", icon: PS5Icons.controller, label: { ru: "Аксессуары", en: "Accessories" }, action: "accessories" },
   { id: "cc-profile", icon: PS5Icons.profile, label: { ru: "Профиль", en: "Profile" }, action: "modal:psn" },
@@ -683,5 +628,5 @@ export const searchCatalog = [
   { title: "PlayStation Store", category: "Витрина", desc: "Каталог и демонстрационные разделы", action: "modal:library" },
   { title: "Библиотека игр", category: "Система", desc: "Каталог из 8 браузерных портов", action: "modal:library" },
   { title: "Профиль и призы", category: "PSN", desc: "Системная статистика профиля", action: "modal:psn" },
-  { title: "Настройки системы", category: "Система", desc: "Язык, звук, память и аксессуары", action: "open:settings" }
+  { title: "Настройки системы", category: "Система", desc: "Язык, экран, память и аксессуары", action: "open:settings" }
 ];

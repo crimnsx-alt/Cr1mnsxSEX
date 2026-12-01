@@ -13,17 +13,16 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" /></noscript>
   <link rel="preload" as="image" href="assets/bg_monica.jpg" fetchpriority="high" />
   <link rel="preload" as="fetch" href="data/psn-trophies.json" crossorigin />
-  <link rel="modulepreload" href="js/data.js?v=20261125_fast_v2" />
+  <link rel="modulepreload" href="js/data.js?v=20261201_no_sound" />
   <link rel="modulepreload" href="js/icons.js" />
   <link rel="modulepreload" href="js/psn-service.js" />
   <link rel="modulepreload" href="js/brawl-service.js?v=20261125_fast_v2" />
   <link rel="modulepreload" href="js/youtube-service.js?v=20261125_fast_v2" />
   <link rel="modulepreload" href="js/twitch-service.js?v=20261125_fast_v2" />
-  <link rel="modulepreload" href="js/sound.js" />
   <link rel="dns-prefetch" href="https://www.twitch.tv" />
   <link rel="dns-prefetch" href="https://player.twitch.tv" />
   <link rel="dns-prefetch" href="https://decapi.me" />
-  <link rel="stylesheet" href="css/style.css?v=20261125_fast_v2" />
+  <link rel="stylesheet" href="css/style.css?v=20261201_no_sound" />
   <script>
     window.requestIdleCallback = window.requestIdleCallback || function(cb) {
       return setTimeout(function() {
@@ -83,10 +82,6 @@
           </button>
 
           <button class="ps5-top-lang" id="btnLangToggle" type="button" title="Switch Language / Переключить RU-EN" aria-label="Язык интерфейса">RU</button>
-
-          <button class="ps5-icon-btn" id="muteBtn" type="button" title="Звук и эмбиент меню" aria-label="Переключить звук">
-            <span id="muteIcon"></span>
-          </button>
 
           <button class="ps5-icon-btn ps5-cmd-trigger" id="btnSearch" type="button" title="Быстрый поиск (Cmd+K или /)" aria-label="Поиск">
             <span id="iconSearchBtn"></span>
@@ -1063,21 +1058,6 @@
           <button class="ps5-btn-play ps5-btn-play--sm" id="ccBtnResume" type="button">Возобновить</button>
         </div>
 
-        <div class="cc-card cc-music-card">
-          <span class="cc-card-tag" id="lblCcMusicTag">МУЗЫКА PS5</span>
-          <div class="cc-music-info">
-            <span class="cc-music-icon" id="iconCcMusic"></span>
-            <div>
-              <div class="cc-card-title" id="lblCcMusicTitle">PS5 Ambient Synth</div>
-              <div class="cc-card-sub" id="lblCcMusicArtist">Эмбиент меню (Emaj9)</div>
-            </div>
-          </div>
-          <div class="cc-music-controls">
-            <button id="ccMusicToggle" class="ps5-btn-sec ps5-btn-sec--sm" type="button">Пауза / Старт</button>
-            <input id="ccMusicVolume" class="music-volume-slider" type="range" min="0" max="1" step="0.05" value="0.28" aria-label="Громкость музыки" />
-          </div>
-        </div>
-
         <div class="cc-card">
           <span class="cc-card-tag" id="lblCcNetworkTag">GAME BASE И СЕТЬ</span>
           <div class="cc-card-title">Cr1mnsx · Онлайн</div>
@@ -2015,6 +1995,6 @@
       document.getElementById('btnOpenFriendRequests')?.addEventListener('click', (e) => { e.stopPropagation(); openReq(); });
     });
   </script>
-  <script type="module" src="js/app.js?v=20261125_fast_v2"></script>
+  <script type="module" src="js/app.js?v=20261201_no_sound"></script>
 </body>
 </html>
