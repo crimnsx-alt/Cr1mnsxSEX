@@ -5,8 +5,11 @@
  * Deploy via Cloudflare Dashboard / Wrangler (`npx wrangler deploy scripts/cloudflare-live-proxy.js`):
  *   Required Cloudflare Worker Secrets:
  *     - BRAWL_API_TOKEN   : Official Supercell Brawl Stars Developer API Bearer token
- *     - PSN_REFRESH_TOKEN : (Recommended, ~60d TTL) Sony OAuth refresh_token
+ *     - PSN_REFRESH_TOKEN : (Optional, ~60d TTL) Sony OAuth refresh_token
  *     - PSN_NPSSO         : (Optional) 64-char Sony NPSSO token for PlayStation trophies/captures
+ *     - TELEGRAM_CHANNEL  : (Optional, works in RU without Sony web login) Public channel handle
+ *     - TELEGRAM_BOT_TOKEN: (Optional) Telegram Bot API token for private screenshot syncing
+ *     - TELEGRAM_OWNER_ID / TELEGRAM_CHAT_ID: (Optional) Strict owner filter for Telegram bot messages
  *   Optional Env Vars:
  *     - BRAWL_TAG         : Default "2RGUQJQ0R"
  *     - ALLOWED_ORIGIN    : Comma-separated allowed origins (defaults to "https://crimnsx-alt.github.io,http://127.0.0.1:8080,http://localhost:8080")
@@ -291,75 +294,159 @@ export default {
       }
     }
 
-    // 3. Live PSN Cloud Media Gallery Captures (Screenshots & Video Previews)
+    // 3. Live PSN Cloud Media Gallery Captures (Sony PSN or Telegram Fallback for RU)
     if (url.pathname === "/psn/captures" || url.pathname === "/api/psn/captures") {
-      if (!env.PSN_NPSSO && !env.PSN_REFRESH_TOKEN) {
-        return Response.json({ unlinked: true, totalCaptures: 0, captures: [], error: "PSN credentials are not configured" }, { status: 200, headers: corsHeaders });
+      const hasPsn = Boolean(env.PSN_NPSSO || env.PSN_REFRESH_TOKEN);
+      const hasTelegram = Boolean(env.TELEGRAM_CHANNEL || env.TELEGRAM_BOT_TOKEN);
+      if (!hasPsn && !hasTelegram) {
+        return Response.json({ unlinked: true, totalCaptures: 0, captures: [], error: "No PSN or Telegram capture source configured" }, { status: 200, headers: corsHeaders });
       }
-      try {
-        const accessToken = await resolveWorkerPsnToken(env);
-        const psnHeaders = {
-          Authorization: `Bearer ${accessToken}`,
-          "Accept-Language": "ru-RU, ru;q=0.9, en-US;q=0.8",
-          "User-Agent": "PlayStation/23.11.0 CFNetwork/1408.0.4 Darwin/22.5.0"
-        };
-        const galRes = await fetch(
-          "https://m.np.playstation.com/api/gameMediaService/v2/c2s/category/cloudMediaGallery/ugcType/all?includeTokenizedUrls=true&limit=30",
-          { headers: psnHeaders }
-        );
-        if (galRes.status === 404 || galRes.status === 204) {
+      if (hasPsn) {
+        try {
+          const accessToken = await resolveWorkerPsnToken(env);
+          const psnHeaders = {
+            Authorization: `Bearer ${accessToken}`,
+            "Accept-Language": "ru-RU, ru;q=0.9, en-US;q=0.8",
+            "User-Agent": "PlayStation/23.11.0 CFNetwork/1408.0.4 Darwin/22.5.0"
+          };
+          const galRes = await fetch(
+            "https://m.np.playstation.com/api/gameMediaService/v2/c2s/category/cloudMediaGallery/ugcType/all?includeTokenizedUrls=true&limit=30",
+            { headers: psnHeaders }
+          );
+          if (galRes.ok) {
+            const galData = await galRes.json();
+            const docs = Array.isArray(galData?.ugcDocument) ? galData.ugcDocument : [];
+            const captures = docs
+              .filter((raw) => raw && (raw.id || raw.sourceUgcId))
+              .map((raw) => {
+                const id = String(raw.id || raw.sourceUgcId);
+                const isVideo = Number(raw.ugcType) === 2 || String(raw.fileType || "").toLowerCase().includes("mp4");
+                return {
+                  id,
+                  type: isVideo ? "video" : "screenshot",
+                  title: raw.title || raw.sceTitleName || (isVideo ? "PS5 Video Clip" : "PS5 Screenshot"),
+                  gameTitle: raw.sceTitleName || raw.titleName || "PlayStation 5",
+                  titleId: raw.sceTitleId || "",
+                  npCommId: raw.npCommId || "",
+                  takenAt: raw.uploadDate || raw.createdDate || new Date().toISOString(),
+                  fileSize: Number(raw.fileSize || 0),
+                  fileType: raw.fileType || (isVideo ? "video/mp4" : "image/jpeg"),
+                  width: Number(raw.width || 0),
+                  height: Number(raw.height || 0),
+                  isSpoiler: !!raw.isSpoiler,
+                  durationSec: Number(raw.duration || raw.durationSec || 0),
+                  imageUrl: `${url.origin}/psn/capture-asset?id=${encodeURIComponent(id)}`
+                };
+              });
+            return Response.json(
+              {
+                onlineId: env.PSN_ONLINE_ID || "Cr1mnsx",
+                psnLinked: true,
+                source: "cloudflare-worker",
+                lastSyncAt: new Date().toISOString(),
+                totalCaptures: captures.length,
+                screenshotsCount: captures.filter((c) => c.type === "screenshot").length,
+                videosCount: captures.filter((c) => c.type === "video").length,
+                captures
+              },
+              { status: 200, headers: corsHeaders }
+            );
+          }
+        } catch (psnErr) {
+          if (!hasTelegram) {
+            return Response.json({ unlinked: true, totalCaptures: 0, captures: [], error: psnErr.message }, { status: 500, headers: corsHeaders });
+          }
+        }
+      }
+
+      if (hasTelegram) {
+        try {
+          const tgCaptures = [];
+          if (env.TELEGRAM_BOT_TOKEN?.trim()) {
+            const botRes = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN.trim()}/getUpdates?limit=80&allowed_updates=${encodeURIComponent('["message","channel_post"]')}`);
+            const botData = botRes.ok ? await botRes.json() : null;
+            for (const upd of (botData?.result || [])) {
+              const msg = upd.channel_post || upd.message;
+              if (!msg) continue;
+              if (env.TELEGRAM_CHAT_ID && String(msg.chat?.id) !== String(env.TELEGRAM_CHAT_ID).trim() && `@${msg.chat?.username || ""}` !== String(env.TELEGRAM_CHAT_ID).trim()) continue;
+              if (env.TELEGRAM_OWNER_ID && msg.from && String(msg.from.id) !== String(env.TELEGRAM_OWNER_ID).trim()) continue;
+              const fileId = msg.photo?.[msg.photo.length - 1]?.file_id || (msg.document?.mime_type?.startsWith("image/") ? msg.document.file_id : "");
+              if (!fileId) continue;
+              const cap = String(msg.caption || msg.text || "").trim().slice(0, 96);
+              tgCaptures.push({
+                id: `tg_bot_${msg.message_id}`,
+                type: "screenshot",
+                title: cap || "PS5 Screenshot",
+                gameTitle: cap || (msg.chat?.title || "PlayStation 5"),
+                takenAt: msg.date ? new Date(msg.date * 1000).toISOString() : new Date().toISOString(),
+                imageUrl: `${url.origin}/psn/capture-asset?tgFileId=${encodeURIComponent(fileId)}`
+              });
+            }
+          } else if (env.TELEGRAM_CHANNEL?.trim()) {
+            const handle = env.TELEGRAM_CHANNEL.trim().replace(/^@/, "");
+            const tgRes = await fetch(`https://t.me/s/${encodeURIComponent(handle)}`);
+            const html = tgRes.ok ? await tgRes.text() : "";
+            for (const chunk of html.split('<div class="tgme_widget_message_wrap').slice(1)) {
+              const postId = chunk.match(/data-post="([^"]+)"/)?.[1] || "";
+              const dt = chunk.match(/<time[^>]+datetime="([^"]+)"/)?.[1];
+              const caption = (chunk.match(/<div class="tgme_widget_message_text[^"]*"[^>]*>([\s\S]*?)<\/div>/)?.[1] || "").replace(/<[^>]+>/g, " ").trim().slice(0, 96);
+              for (const m of chunk.matchAll(/class="[^"]*tgme_widget_message_photo_wrap[^"]*"[^>]*style="[^"]*background-image:url\('([^']+)'\)/g)) {
+                tgCaptures.push({
+                  id: `tg_${postId.replace(/\W+/g, "_")}`,
+                  type: "screenshot",
+                  title: caption || "PS5 Screenshot",
+                  gameTitle: caption || `Telegram · @${handle}`,
+                  takenAt: dt ? new Date(dt).toISOString() : new Date().toISOString(),
+                  imageUrl: m[1]
+                });
+              }
+            }
+          }
+          tgCaptures.sort((a, b) => new Date(b.takenAt) - new Date(a.takenAt));
           return Response.json(
-            { onlineId: env.PSN_ONLINE_ID || "Cr1mnsx", psnLinked: true, source: "cloudflare-worker", lastSyncAt: new Date().toISOString(), totalCaptures: 0, screenshotsCount: 0, videosCount: 0, captures: [] },
+            {
+              onlineId: env.PSN_ONLINE_ID || "Cr1mnsx",
+              psnLinked: tgCaptures.length > 0,
+              source: "telegram-worker",
+              lastSyncAt: new Date().toISOString(),
+              totalCaptures: tgCaptures.length,
+              screenshotsCount: tgCaptures.length,
+              videosCount: 0,
+              captures: tgCaptures
+            },
             { status: 200, headers: corsHeaders }
           );
+        } catch (tgErr) {
+          return Response.json({ unlinked: true, totalCaptures: 0, captures: [], error: tgErr.message }, { status: 500, headers: corsHeaders });
         }
-        if (!galRes.ok) throw new Error(`Cloud Media Gallery HTTP ${galRes.status}`);
-        const galData = await galRes.json();
-        const docs = Array.isArray(galData?.ugcDocument) ? galData.ugcDocument : [];
-        const captures = docs
-          .filter((raw) => raw && (raw.id || raw.sourceUgcId))
-          .map((raw) => {
-            const id = String(raw.id || raw.sourceUgcId);
-            const isVideo = Number(raw.ugcType) === 2 || String(raw.fileType || "").toLowerCase().includes("mp4");
-            return {
-              id,
-              type: isVideo ? "video" : "screenshot",
-              title: raw.title || raw.sceTitleName || (isVideo ? "PS5 Video Clip" : "PS5 Screenshot"),
-              gameTitle: raw.sceTitleName || raw.titleName || "PlayStation 5",
-              titleId: raw.sceTitleId || "",
-              npCommId: raw.npCommId || "",
-              takenAt: raw.uploadDate || raw.createdDate || new Date().toISOString(),
-              fileSize: Number(raw.fileSize || 0),
-              fileType: raw.fileType || (isVideo ? "video/mp4" : "image/jpeg"),
-              width: Number(raw.width || 0),
-              height: Number(raw.height || 0),
-              isSpoiler: !!raw.isSpoiler,
-              durationSec: Number(raw.duration || raw.durationSec || 0),
-              imageUrl: `${url.origin}/psn/capture-asset?id=${encodeURIComponent(id)}`
-            };
-          });
-        const screenshotsCount = captures.filter((c) => c.type === "screenshot").length;
-        const videosCount = captures.filter((c) => c.type === "video").length;
-        return Response.json(
-          {
-            onlineId: env.PSN_ONLINE_ID || "Cr1mnsx",
-            psnLinked: true,
-            source: "cloudflare-worker",
-            lastSyncAt: new Date().toISOString(),
-            totalCaptures: captures.length,
-            screenshotsCount,
-            videosCount,
-            captures
-          },
-          { status: 200, headers: corsHeaders }
-        );
-      } catch (err) {
-        return Response.json({ unlinked: true, totalCaptures: 0, captures: [], error: err.message }, { status: 500, headers: corsHeaders });
       }
+
+      return Response.json({ onlineId: env.PSN_ONLINE_ID || "Cr1mnsx", psnLinked: false, source: "cloudflare-worker", lastSyncAt: new Date().toISOString(), totalCaptures: 0, screenshotsCount: 0, videosCount: 0, captures: [] }, { status: 200, headers: corsHeaders });
     }
 
-    // 4. Signed PSN Capture Asset Relay
+    // 4. Signed Capture Asset Relay (PSN UGC or Private Telegram Bot File)
     if (url.pathname === "/psn/capture-asset" || url.pathname === "/api/psn/capture-asset") {
+      const tgFileId = url.searchParams.get("tgFileId")?.trim();
+      if (tgFileId) {
+        if (!env.TELEGRAM_BOT_TOKEN?.trim()) return new Response("TELEGRAM_BOT_TOKEN not set", { status: 503, headers: corsHeaders });
+        if (!/^[a-zA-Z0-9_-]{8,180}$/.test(tgFileId)) return new Response("Invalid tgFileId", { status: 400, headers: corsHeaders });
+        try {
+          const tok = env.TELEGRAM_BOT_TOKEN.trim();
+          const fRes = await fetch(`https://api.telegram.org/bot${tok}/getFile?file_id=${encodeURIComponent(tgFileId)}`);
+          const fData = fRes.ok ? await fRes.json() : null;
+          const filePath = fData?.result?.file_path;
+          if (!filePath) return new Response("Telegram file not found", { status: 404, headers: corsHeaders });
+          const imgRes = await fetch(`https://api.telegram.org/file/bot${tok}/${filePath}`);
+          if (!imgRes.ok) return new Response(`Telegram CDN failed (${imgRes.status})`, { status: 502, headers: corsHeaders });
+          const headers = new Headers(corsHeaders);
+          headers.set("Content-Type", imgRes.headers.get("content-type") || "image/jpeg");
+          headers.set("Cache-Control", "public, max-age=3600");
+          return new Response(imgRes.body, { status: 200, headers });
+        } catch (err) {
+          return new Response(err.message, { status: 500, headers: corsHeaders });
+        }
+      }
+
       if (!env.PSN_NPSSO && !env.PSN_REFRESH_TOKEN) return new Response("PSN credentials not set", { status: 503, headers: corsHeaders });
       const id = url.searchParams.get("id")?.trim();
       if (!id || !/^[a-zA-Z0-9._:-]+$/.test(id)) return new Response("Invalid id", { status: 400, headers: corsHeaders });

@@ -470,6 +470,20 @@ class PsnTrophyService {
     return data.manifest;
   }
 
+  async syncCapturesFromTelegram(channel) {
+    const res = await fetch("/api/psn/captures/telegram", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ channel: String(channel || "").trim() })
+    });
+    const data = await res.json();
+    if (!res.ok || !data?.ok) {
+      throw new Error(data?.error || `HTTP ${res.status}`);
+    }
+    await this.loadCaptures({ silent: false });
+    return data.manifest;
+  }
+
   async uploadLocalCaptures(fileList) {
     const rawFiles = Array.from(fileList || []).filter((f) => f && f.size > 0);
     if (rawFiles.length === 0) {

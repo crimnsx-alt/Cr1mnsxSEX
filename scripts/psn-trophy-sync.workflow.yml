@@ -37,6 +37,14 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: node scripts/sync-psn-trophies.mjs
 
+      - name: Sync Screenshots from Telegram Channel/Bot (RU Fallback)
+        env:
+          TELEGRAM_CHANNEL: ${{ secrets.TELEGRAM_CHANNEL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_OWNER_ID: ${{ secrets.TELEGRAM_OWNER_ID }}
+        run: node scripts/sync-telegram-captures.mjs && node scripts/sync-local-captures.mjs
+
       - name: Commit updated live profile telemetry
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"

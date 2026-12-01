@@ -12,7 +12,24 @@ import {
   sanitizeUploadFilename,
   CAPTURES_ASSETS_DIR
 } from './sync-local-captures.mjs';
+import {
+  syncTelegramCaptures,
+  normalizeTelegramChannelHandle
+} from './sync-telegram-captures.mjs';
 import { readPsnSession } from './psn-oauth.mjs';
+
+function assertLoopbackOwner(req, res, errorMsg = 'Доступ разрешён только локально владельцу.') {
+  const remoteIp = req.socket?.remoteAddress || '';
+  const hostHeader = String(req.headers.host || '').split(':')[0].toLowerCase();
+  const isLoopback = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(remoteIp);
+  const isLocalHost = hostHeader === '127.0.0.1' || hostHeader === 'localhost';
+  if (!isLoopback || !isLocalHost) {
+    res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ ok: false, error: errorMsg }));
+    return false;
+  }
+  return true;
+}
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -192,12 +209,18 @@ const server = http.createServer((req, res) => {
 
     const envNpsso = process.env.PSN_NPSSO?.trim();
     const envRefresh = process.env.PSN_REFRESH_TOKEN?.trim();
+    const envTgChannel = normalizeTelegramChannelHandle(process.env.TELEGRAM_CHANNEL || '');
+    const envTgBot = process.env.TELEGRAM_BOT_TOKEN?.trim();
     const localSession = readPsnSession();
     const hasPsnCreds = Boolean(envNpsso || envRefresh || localSession?.refreshToken || localSession?.npsso);
-    if (hasPsnCreds && Date.now() - lastAutoCaptureSyncAt > 60000) {
+    const hasTgCreds = Boolean(envTgChannel || envTgBot);
+    if ((hasPsnCreds || hasTgCreds) && Date.now() - lastAutoCaptureSyncAt > 60000) {
       lastAutoCaptureSyncAt = Date.now();
       if (!autoCaptureSyncPromise) {
-        autoCaptureSyncPromise = syncPsnCapturesAuto()
+        const job = hasTgCreds && !hasPsnCreds
+          ? syncTelegramCaptures()
+          : syncPsnCapturesAuto().catch(() => (hasTgCreds ? syncTelegramCaptures() : null));
+        autoCaptureSyncPromise = job
           .catch(() => null)
           .finally(() => { autoCaptureSyncPromise = null; });
       }
@@ -218,15 +241,7 @@ const server = http.createServer((req, res) => {
 
   // On-demand local capture upload from Mac/USB/PlayStation App (loopback localhost only)
   if (reqPath === '/api/psn/captures/upload' && req.method === 'POST') {
-    const remoteIp = req.socket?.remoteAddress || '';
-    const hostHeader = String(req.headers.host || '').split(':')[0].toLowerCase();
-    const isLoopback = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(remoteIp);
-    const isLocalHost = hostHeader === '127.0.0.1' || hostHeader === 'localhost';
-    if (!isLoopback || !isLocalHost) {
-      res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ ok: false, error: 'Загрузка разрешена только локально владельцу.' }));
-      return;
-    }
+    if (!assertLoopbackOwner(req, res, 'Загрузка разрешена только локально владельцу.')) return;
 
     const chunks = [];
     let totalBytes = 0;
@@ -275,17 +290,39 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // On-demand Telegram channel/bot capture sync (loopback localhost only)
+  if (reqPath === '/api/psn/captures/telegram' && req.method === 'POST') {
+    if (!assertLoopbackOwner(req, res)) return;
+    const chunks = [];
+    let totalBytes = 0;
+    req.on('data', (chunk) => {
+      totalBytes += chunk.length;
+      if (totalBytes <= 4096) chunks.push(chunk);
+    });
+    req.on('end', async () => {
+      try {
+        const bodyText = Buffer.concat(chunks).toString('utf8');
+        const parsed = bodyText.trim().startsWith('{') ? JSON.parse(bodyText) : { channel: bodyText.trim() };
+        const channel = normalizeTelegramChannelHandle(parsed?.channel || process.env.TELEGRAM_CHANNEL || '');
+        if (!channel && !process.env.TELEGRAM_BOT_TOKEN?.trim()) {
+          res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: 'Укажите @канал или ссылку t.me/...' }));
+          return;
+        }
+        const manifest = await syncTelegramCaptures({ channel });
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: true, manifest }));
+      } catch (err) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
+    });
+    return;
+  }
+
   // On-demand local capture sync using a user-provided NPSSO token (loopback localhost only)
   if (reqPath === '/api/psn/captures/sync' && req.method === 'POST') {
-    const remoteIp = req.socket?.remoteAddress || '';
-    const hostHeader = String(req.headers.host || '').split(':')[0].toLowerCase();
-    const isLoopback = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(remoteIp);
-    const isLocalHost = hostHeader === '127.0.0.1' || hostHeader === 'localhost';
-    if (!isLoopback || !isLocalHost) {
-      res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ ok: false, error: 'Доступ разрешён только локально владельцу.' }));
-      return;
-    }
+    if (!assertLoopbackOwner(req, res)) return;
     const chunks = [];
     let totalBytes = 0;
     req.on('data', (chunk) => {

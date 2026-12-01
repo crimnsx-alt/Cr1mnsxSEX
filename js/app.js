@@ -16,15 +16,15 @@ import {
   controlCenterItems,
   searchCatalog,
   defaultProfileTelemetry
-} from "./data.js?v=20261201_local_media";
+} from "./data.js?v=20261201_tg_sync";
 import { FriendsService, PRESET_AVATARS, escapeHtml } from "./friends-service.js";
-import { psnService } from "./psn-service.js?v=20261201_local_media";
+import { psnService } from "./psn-service.js?v=20261201_tg_sync";
 import { SoundEngine } from "./sound.js";
 import { PS5Icons } from "./icons.js";
 import { PS5ParticleEngine } from "./particles.js?v=20261126_eco_m1";
 import { twitchService } from "./twitch-service.js?v=20261125_fast_v2";
 import { youtubeService } from "./youtube-service.js?v=20261125_fast_v2";
-import { brawlService } from "./brawl-service.js?v=20261201_local_media";
+import { brawlService } from "./brawl-service.js?v=20261201_tg_sync";
 import { getLiveSyncSettings } from "./live-sync-config.js";
 import {
   isOwnerAuthorized,
@@ -2848,8 +2848,8 @@ function openMediaGalleryModal(options = {}) {
             <button type="button" id="btnMgRefreshEmpty" class="ps5-btn-sec ps5-btn-sec--sm">${isRu ? "Проверить обновления" : "Check Updates"}</button>
           </div>
           <div class="ps5-mg-local-sync" style="margin-top:6px;">
-            <input id="inputLocalNpssoSync" type="password" autocomplete="off" placeholder="${isRu ? 'Или вставьте npsso / {&quot;npsso&quot;:&quot;...&quot;}' : 'Or paste npsso / {&quot;npsso&quot;:&quot;...&quot;}'}" />
-            <button type="button" id="btnLocalNpssoSync" class="ps5-btn-sec ps5-btn-sec--sm">${isRu ? "Через PSN" : "Via PSN"}</button>
+            <input id="inputLocalNpssoSync" type="text" autocomplete="off" placeholder="${isRu ? '@telegram_канал, t.me/... или PSN npsso' : '@telegram_channel, t.me/... or PSN npsso'}" />
+            <button type="button" id="btnLocalNpssoSync" class="ps5-btn-sec ps5-btn-sec--sm">${isRu ? "Синхронизировать" : "Sync"}</button>
           </div>
           <div id="localNpssoSyncStatus" style="font-size:12px; color:#94a3b8;"></div>
         ` : `
@@ -2958,12 +2958,20 @@ function openMediaGalleryModal(options = {}) {
     const val = $("#inputLocalNpssoSync")?.value?.trim() || "";
     const statusEl = $("#localNpssoSyncStatus");
     if (!val) {
-      if (statusEl) statusEl.textContent = isRu ? "Вставьте npsso токен." : "Please paste your npsso token.";
+      if (statusEl) statusEl.textContent = isRu ? "Укажите @telegram_канал, t.me/... или PSN npsso." : "Enter @telegram_channel, t.me/... or PSN npsso.";
       return;
     }
-    if (statusEl) statusEl.textContent = isRu ? "Синхронизация с Sony PSN..." : "Syncing with Sony PSN...";
+    const isTelegram = val.startsWith("@") || /(^|\/)(t\.me|telegram\.me)\//i.test(val) || /^[a-zA-Z0-9_]{3,32}$/.test(val);
+    if (statusEl) {
+      statusEl.style.color = "#94a3b8";
+      statusEl.textContent = isTelegram
+        ? (isRu ? "Загрузка скринов из Telegram..." : "Syncing captures from Telegram...")
+        : (isRu ? "Синхронизация с Sony PSN..." : "Syncing with Sony PSN...");
+    }
     try {
-      const m = await psnService.syncCapturesFromNpsso(val);
+      const m = isTelegram
+        ? await psnService.syncCapturesFromTelegram(val)
+        : await psnService.syncCapturesFromNpsso(val);
       applyLanguageAndTelemetry();
       openMediaGalleryModal({ filter: "all", silentRefresh: true });
       showToast("PSN Media Gallery", isRu ? `Загружено снимков: ${m.totalCaptures}` : `Fetched ${m.totalCaptures} captures`, PS5Icons.check);

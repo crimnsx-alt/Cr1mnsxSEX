@@ -6,7 +6,7 @@
 
 import { SoundEngine } from "./sound.js";
 import { escapeHtml } from "./friends-service.js";
-import { psnService } from "./psn-service.js?v=20261201_local_media";
+import { psnService } from "./psn-service.js?v=20261201_tg_sync";
 import { getLiveSyncSettings } from "./live-sync-config.js";
 import { PS5Icons } from "./icons.js";
 
