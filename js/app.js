@@ -16,9 +16,9 @@ import {
   controlCenterItems,
   searchCatalog,
   defaultProfileTelemetry
-} from "./data.js?v=20261201_no_hub";
+} from "./data.js?v=20261201_psn_captures";
 import { FriendsService, PRESET_AVATARS, escapeHtml } from "./friends-service.js";
-import { psnService } from "./psn-service.js";
+import { psnService } from "./psn-service.js?v=20261201_psn_captures";
 import { SoundEngine } from "./sound.js";
 import { PS5Icons } from "./icons.js";
 import { PS5ParticleEngine } from "./particles.js?v=20261126_eco_m1";
@@ -42,6 +42,7 @@ const state = {
   widgetPreset: "default",
   trophyFilter: "all",
   trophySearch: "",
+  mediaGalleryFilter: "all",
   activeGameDetailId: null
 };
 
@@ -774,6 +775,11 @@ function applyLanguageAndTelemetry() {
   renderControlCenter();
   renderWelcomeWishlist();
   updateNetworkWidgetStatus();
+  if ($("#welcomeMediaCardBg")) {
+    const latestShot = psnService.getLatestScreenshot?.();
+    const mediaBg = latestShot?.imageUrl || PS5Icons.makeSceneArt("media-slot");
+    $("#welcomeMediaCardBg").style.backgroundImage = `url('${mediaBg}')`;
+  }
   updateClock();
 }
 
@@ -799,6 +805,14 @@ function renderRibbon(forceRebuild = false) {
       tiles.forEach((btn) => {
         const isActive = btn.dataset.tileId === state.activeId;
         btn.classList.toggle("is-active", isActive);
+        if (btn.dataset.tileId === "media-gallery") {
+          const tileImg = btn.querySelector("img");
+          const dynThumb = psnService.getLatestScreenshot?.()?.imageUrl || items.find((i) => i.id === "media-gallery")?.thumb;
+          if (tileImg && dynThumb && tileImg.dataset.captureThumb !== dynThumb) {
+            tileImg.src = dynThumb;
+            tileImg.dataset.captureThumb = dynThumb;
+          }
+        }
       });
       const activeBtn = ribbonEl.querySelector(`.ps5-tile[data-tile-id="${state.activeId}"]`);
       if (activeBtn) {
@@ -831,10 +845,12 @@ function renderRibbon(forceRebuild = false) {
     if (item.iconSvg) {
       artWrap.innerHTML = item.iconSvg;
     } else {
-      const safeThumb = item.thumb || PS5Icons.makeSceneArt("ps5-eco", t(item.title));
-      const fb = item.fallbackBg || PS5Icons.makeSceneArt("ps5-eco", t(item.title));
+      const latestCaptureThumb = item.id === "media-gallery" ? psnService.getLatestScreenshot?.()?.imageUrl : null;
+      const safeThumb = latestCaptureThumb || item.thumb || PS5Icons.makeSceneArt("ps5-eco", t(item.title));
+      const fb = item.fallbackBg || item.thumb || PS5Icons.makeSceneArt("ps5-eco", t(item.title));
       const img = document.createElement("img");
       img.src = safeThumb;
+      if (item.id === "media-gallery") img.dataset.captureThumb = safeThumb;
       img.alt = t(item.title);
       img.loading = idx < 5 ? "eager" : "lazy";
       img.decoding = "async";
@@ -989,7 +1005,8 @@ function renderActiveView() {
     youtubeService.stopInlineStage();
     if (brawlEl) brawlEl.hidden = true;
     brawlService.stopInlineStage();
-    setBackground(item.bg, item.fallbackBg);
+    const mediaBgUrl = item.id === "media-gallery" ? psnService.getLatestScreenshot?.()?.imageUrl : null;
+    setBackground(mediaBgUrl || item.bg, item.fallbackBg || item.bg);
     renderGameHeroView(item);
     initSpotlightAndTilt();
   }
@@ -1103,10 +1120,21 @@ function renderGameHeroView(item) {
     };
   }
 
-  // Right-bottom Trophy Summary
+  // Right-bottom Trophy Summary (or PSN Captures counter on Media Gallery)
   const trophyCard = $("#heroTrophySummary");
   if (trophyCard) {
-    if (item.trophies) {
+    if (item.id === "media-gallery") {
+      trophyCard.hidden = false;
+      const allCaps = psnService.getCaptures?.("all") || [];
+      const shots = allCaps.filter((c) => c.type === "screenshot");
+      $("#heroTrophyLabel").textContent = "PSN Cloud Captures";
+      $("#heroTrophyPct").textContent = String(allCaps.length);
+      $("#heroTrophyCounts").textContent = state.lang === "ru"
+        ? (allCaps.length > 0 ? `${shots.length} скриншотов · авто` : "ожидает NPSSO")
+        : (allCaps.length > 0 ? `${shots.length} screenshots · auto` : "awaiting NPSSO");
+      $("#heroTrophyBar").style.width = allCaps.length > 0 ? "100%" : "0%";
+      trophyCard.setAttribute("aria-label", state.lang === "ru" ? "Открыть галерею скриншотов PSN" : "Open PSN Captures Gallery");
+    } else if (item.trophies) {
       trophyCard.hidden = false;
       const tr = item.trophies;
       const totalTr = (tr.platinum || 0) + (tr.gold || 0) + (tr.silver || 0) + (tr.bronze || 0);
@@ -1115,10 +1143,106 @@ function renderGameHeroView(item) {
       $("#heroTrophyPct").textContent = `${pct}%`;
       $("#heroTrophyCounts").textContent = `${totalTr} ${S("trophies").toLowerCase()}`;
       $("#heroTrophyBar").style.width = `${pct}%`;
+      trophyCard.setAttribute("aria-label", state.lang === "ru" ? "Прогресс трофеев" : "Trophy Progress");
     } else {
       trophyCard.hidden = true;
     }
   }
+
+  renderHeroCapturesStrip(item);
+}
+
+function formatCaptureDate(iso) {
+  if (!iso) return "—";
+  try {
+    return new Intl.DateTimeFormat(state.lang === "ru" ? "ru-RU" : "en-US", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric"
+    }).format(new Date(iso));
+  } catch (_) {
+    return String(iso).slice(0, 10);
+  }
+}
+
+function renderHeroCapturesStrip(item) {
+  const strip = $("#heroCapturesStrip");
+  if (!strip) return;
+  if (!item || item.id !== "media-gallery") {
+    strip.hidden = true;
+    strip.innerHTML = "";
+    return;
+  }
+
+  const isRu = state.lang === "ru";
+  const captures = psnService.getCaptures?.("all") || [];
+  strip.hidden = false;
+
+  if (captures.length === 0) {
+    strip.innerHTML = `
+      <div class="ps5-hc-empty">
+        <div class="ps5-hc-empty-info">
+          <span class="ps5-hc-dot"></span>
+          <div>
+            <div class="ps5-hc-empty-title">${isRu ? "Автосинхронизация скриншотов PlayStation Network" : "PSN Cloud Captures Auto-Sync"}</div>
+            <div class="ps5-hc-empty-sub">${isRu
+              ? "Включите «Автоотправка» клипов на PS5 и укажите актуальный PSN_NPSSO для автопоявления снимков во вкладке Медиа."
+              : "Enable PS5 Auto-Upload and configure an active PSN_NPSSO secret to stream your screenshots here automatically."}</div>
+          </div>
+        </div>
+        <div class="ps5-hc-empty-actions">
+          <button type="button" class="ps5-btn-sec ps5-btn-sec--sm" id="btnHeroSyncPsnCaptures">${isRu ? "Настроить PSN Sync" : "PSN Sync Setup"}</button>
+          <button type="button" class="ps5-btn-sec ps5-btn-sec--sm" id="btnHeroRefreshCaptures">${isRu ? "Обновить" : "Refresh"}</button>
+        </div>
+      </div>
+    `;
+    $("#btnHeroSyncPsnCaptures")?.addEventListener("click", () => openPsnSyncDetailsModal());
+    $("#btnHeroRefreshCaptures")?.addEventListener("click", async () => {
+      await psnService.loadCaptures({ silent: false });
+      showToast("PSN Captures", isRu ? "Статус галереи обновлён" : "Gallery status refreshed", PS5Icons.star);
+    });
+    return;
+  }
+
+  const recent = captures.slice(0, 6);
+  strip.innerHTML = `
+    <div class="ps5-hc-header">
+      <div class="ps5-hc-title-wrap">
+        <span class="ps5-hc-live-pill">PSN CLOUD · AUTO</span>
+        <span class="ps5-hc-title">${isRu ? `Ваши снимки PlayStation Network (${captures.length})` : `Your PlayStation Network Captures (${captures.length})`}</span>
+      </div>
+      <div class="ps5-hc-header-actions">
+        <button type="button" class="ps5-btn-sec ps5-btn-sec--sm" id="btnHeroRefreshCaptures">${isRu ? "Обновить" : "Refresh"}</button>
+        <button type="button" class="ps5-btn-sec ps5-btn-sec--sm" id="btnHeroOpenAllCaptures">${isRu ? "Вся галерея" : "View All"}</button>
+      </div>
+    </div>
+    <div class="ps5-hc-grid">
+      ${recent.map((cap, idx) => `
+        <button type="button" class="ps5-hc-card" data-hc-idx="${idx}" title="${escapeHtml(cap.title)} · ${escapeHtml(cap.gameTitle)}">
+          <img src="${escapeHtml(cap.imageUrl)}" alt="${escapeHtml(cap.title)}" loading="eager" decoding="async" />
+          <div class="ps5-hc-scrim"></div>
+          <div class="ps5-hc-meta">
+            <span class="ps5-hc-game">${escapeHtml(cap.gameTitle)}</span>
+            <span class="ps5-hc-date">${escapeHtml(formatCaptureDate(cap.takenAt))}</span>
+          </div>
+          ${cap.type === "video" ? `<span class="ps5-mg-play-badge" aria-hidden="true">▶</span>` : ""}
+        </button>
+      `).join("")}
+    </div>
+  `;
+
+  strip.querySelectorAll(".ps5-hc-card").forEach((card) => {
+    card.addEventListener("click", () => {
+      const idx = parseInt(card.dataset.hcIdx, 10);
+      const cap = recent[idx];
+      if (cap) openMediaLightbox(cap);
+    });
+  });
+  $("#btnHeroOpenAllCaptures")?.addEventListener("click", () => openMediaGalleryModal());
+  $("#btnHeroRefreshCaptures")?.addEventListener("click", async () => {
+    await psnService.loadCaptures({ silent: false });
+    showToast("PSN Captures", isRu ? "Галерея PSN обновлена" : "PSN Gallery refreshed", PS5Icons.star);
+  });
 }
 
 // ============================================================
@@ -1895,7 +2019,10 @@ function openModal({ tag, title, subtitle, content, actions = [], isWide = false
       btn.type = "button";
       btn.className = act.primary ? "ps5-btn-play ps5-btn-play--sm" : "ps5-btn-sec ps5-btn-sec--sm";
       btn.textContent = act.text;
-      btn.addEventListener("click", () => handleAction(act.action));
+      btn.addEventListener("click", () => {
+        if (typeof act.onClick === "function") act.onClick();
+        else handleAction(act.action);
+      });
       actionsEl.appendChild(btn);
     }
   });
@@ -2693,46 +2820,82 @@ function openStoreModal() {
   });
 }
 
-function openMediaGalleryModal() {
+function openMediaGalleryModal(options = {}) {
   const isRu = state.lang === "ru";
-  SoundEngine.confirm();
+  if (!options.silentRefresh) SoundEngine.confirm();
 
-  const galleryItems = [
-    { title: "Ocean Drive Sunset", game: "Grand Theft Auto: Vice City", thumb: "assets/covers/gta_vc.jpg", trophy: "🏆 Король Вайс-Сити", date: "17/7/2026", res: "3840×2160 HDR" },
-    { title: "Los Santos Vinewood Skyline", game: "Grand Theft Auto V", thumb: "assets/covers/gta_v.jpg", trophy: "🏆 Добро пожаловать", date: "12/7/2026", res: "3840×2160 HDR" },
-    { title: "Bayview Drift Circuit Final", game: "Need for Speed Underground 2", thumb: "assets/covers/nfs_u2.jpg", trophy: "🥇 Король дрифта", date: "05/7/2026", res: "1920×1080 60fps" },
-    { title: "Springfield Downtown Cruise", game: "The Simpsons Hit & Run", thumb: "assets/covers/simpsons.png", trophy: "🥉 В пончиках сила", date: "28/6/2026", res: "1920×1080 60fps" },
-    { title: "Mars Phobos Arena Overdrive", game: "DOOM", thumb: "assets/covers/doom.jpg", trophy: "🥈 BFG 9000", date: "19/6/2026", res: "3840×2160 HDR" },
-    { title: "The Longest Yard Railgun Frag", game: "Quake III Arena", thumb: "assets/covers/quake3.jpg", trophy: "🥇 Quad Damage", date: "10/6/2026", res: "1920×1080 120fps" }
-  ];
+  const filter = options.filter || state.mediaGalleryFilter || "all";
+  state.mediaGalleryFilter = filter;
+
+  const allCaptures = psnService.getCaptures?.("all") || [];
+  const filteredItems = psnService.getCaptures?.(filter) || [];
+  const meta = psnService.capturesMeta || {};
+  const isLocalHost = window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost";
+
+  const gridHtml = filteredItems.length > 0
+    ? `
+      <div class="ps5-mg-grid">
+        ${filteredItems.map((item, idx) => `
+          <div class="ps5-mg-card" data-mg-idx="${idx}" title="${escapeHtml(item.title)} (${escapeHtml(item.gameTitle)})">
+            <img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.title)}" loading="${idx < 6 ? "eager" : "lazy"}" decoding="async" />
+            <div class="ps5-mg-trophy-badge">${escapeHtml(item.gameTitle)}</div>
+            <div class="ps5-mg-date-badge">${escapeHtml(formatCaptureDate(item.takenAt))}</div>
+            ${item.type === "video" ? `<div class="ps5-mg-play-badge">▶</div>` : ""}
+          </div>
+        `).join("")}
+      </div>
+    `
+    : `
+      <div class="ps5-mg-empty">
+        <div class="ps5-mg-empty-title">
+          ${allCaptures.length === 0
+            ? (isRu ? "Снимки PSN ещё не синхронизированы" : "No PSN screenshots synced yet")
+            : (isRu ? "Нет элементов в выбранном фильтре" : "No captures in selected filter")}
+        </div>
+        <p class="ps5-mg-empty-desc">
+          ${isRu
+            ? "Чтобы скриншоты с вашей PS5 автоматически появлялись здесь: 1) на консоли включите «Автоотправка» клипов и снимков (облако PS App хранит их 14 дней, сайт кэширует навсегда); 2) укажите актуальный PSN_NPSSO в GitHub Secrets или Cloudflare Worker."
+            : "To display your PS5 screenshots here automatically: 1) enable Auto-Upload under PS5 Captures settings; 2) configure an active PSN_NPSSO token in GitHub Secrets or Cloudflare Worker."}
+        </p>
+        ${isLocalHost && allCaptures.length === 0 ? `
+          <div class="ps5-mg-local-sync">
+            <input id="inputLocalNpssoSync" type="password" placeholder="${isRu ? 'Вставьте 64-символьный PSN npsso для локальной загрузки...' : 'Paste 64-char PSN npsso to sync locally...'}" />
+            <button type="button" id="btnLocalNpssoSync" class="ps5-btn-sec ps5-btn-sec--sm">${isRu ? "Загрузить скрины" : "Fetch Captures"}</button>
+          </div>
+          <div id="localNpssoSyncStatus" style="font-size:12px; color:#94a3b8;"></div>
+        ` : ""}
+        <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+          <button type="button" id="btnMgOpenPsnSync" class="ps5-btn-sec ps5-btn-sec--sm">${isRu ? "Настроить PSN Sync" : "PSN Sync Settings"}</button>
+          <button type="button" id="btnMgRefreshEmpty" class="ps5-btn-sec ps5-btn-sec--sm">${isRu ? "Проверить обновления" : "Check Updates"}</button>
+        </div>
+      </div>
+    `;
+
+  const syncTimeLabel = meta.lastSyncAt ? formatCaptureDate(meta.lastSyncAt) : (isRu ? "Ожидание" : "Pending");
 
   const html = `
     <div class="ps5-mg-shell">
       <div class="ps5-mg-tabs-row">
         <div class="ps5-mg-tabs">
-          <button type="button" class="ps5-mg-tab active">${isRu ? "Все" : "All"}</button>
-          <button type="button" class="ps5-mg-tab">${isRu ? "Избранное" : "Favourites"}</button>
-          <button type="button" class="ps5-mg-tab">${isRu ? "Призы" : "Trophies"}</button>
-          <button type="button" class="ps5-mg-tab">${isRu ? "Альбомы" : "Albums"}</button>
+          <button type="button" class="ps5-mg-tab${filter === "all" ? " active" : ""}" data-mg-filter="all">${isRu ? `Все (${allCaptures.length})` : `All (${allCaptures.length})`}</button>
+          <button type="button" class="ps5-mg-tab${filter === "screenshot" ? " active" : ""}" data-mg-filter="screenshot">${isRu ? "Скриншоты" : "Screenshots"}</button>
+          <button type="button" class="ps5-mg-tab${filter === "video" ? " active" : ""}" data-mg-filter="video">${isRu ? "Видеоклипы" : "Video Clips"}</button>
         </div>
-        <span style="font-size:12px; color:rgba(255,255,255,0.5);">${isRu ? "Сортировка: По дате" : "Sort by: Date"}</span>
+        <div class="ps5-mg-toolbar">
+          <span style="font-size:12px; color:rgba(255,255,255,0.55);">${isRu ? `Синк: ${syncTimeLabel}` : `Sync: ${syncTimeLabel}`}</span>
+          <button type="button" class="ps5-btn-sec ps5-btn-sec--sm" id="btnMgSyncNow">${isRu ? "Обновить" : "Refresh"}</button>
+        </div>
       </div>
-
-      <div class="ps5-mg-grid">
-        ${galleryItems.map((item, idx) => `
-          <div class="ps5-mg-card" data-mg-idx="${idx}" title="${item.title} (${item.game})">
-            <img src="${item.thumb}" alt="${item.title}" />
-            <div class="ps5-mg-trophy-badge">${item.trophy}</div>
-          </div>
-        `).join("")}
-      </div>
+      ${gridHtml}
     </div>
   `;
 
   openModal({
-    tag: "MEDIA GALLERY",
-    title: isRu ? "Галерея мультимедиа PS5" : "Media Gallery",
-    subtitle: isRu ? "Снимки экрана 4K HDR и видеозаписи игрового процесса" : "4K HDR Screenshots and gameplay video captures",
+    tag: "PSN MEDIA GALLERY",
+    title: isRu ? "Галерея мультимедиа PSN" : "PSN Media Gallery",
+    subtitle: isRu
+      ? `Автосинхронизация снимков экрана PlayStation Network (${escapeHtml(meta.onlineId || "Cr1mnsx")})`
+      : `Auto-synced PlayStation Network captures (${escapeHtml(meta.onlineId || "Cr1mnsx")})`,
     content: html,
     isWide: true,
     actions: []
@@ -2741,10 +2904,46 @@ function openMediaGalleryModal() {
   const cardEl = $("#modalOverlay .modal-card");
   if (cardEl) cardEl.classList.add("ultra-wide");
 
-  $("#modalOverlay")?.querySelectorAll(".ps5-mg-card").forEach(card => {
+  $("#modalOverlay")?.querySelectorAll(".ps5-mg-tab[data-mg-filter]").forEach((btn) => {
+    btn.onclick = () => openMediaGalleryModal({ filter: btn.dataset.mgFilter, silentRefresh: true });
+  });
+
+  $("#btnMgSyncNow")?.addEventListener("click", async () => {
+    await psnService.loadCaptures({ silent: false });
+    openMediaGalleryModal({ filter: state.mediaGalleryFilter, silentRefresh: true });
+    showToast("PSN Media Gallery", isRu ? "Список снимков обновлён" : "Captures refreshed", PS5Icons.star);
+  });
+
+  $("#btnMgOpenPsnSync")?.addEventListener("click", () => openPsnSyncDetailsModal());
+  $("#btnMgRefreshEmpty")?.addEventListener("click", async () => {
+    await psnService.loadCaptures({ silent: false });
+    openMediaGalleryModal({ filter: state.mediaGalleryFilter, silentRefresh: true });
+  });
+
+  $("#btnLocalNpssoSync")?.addEventListener("click", async () => {
+    const val = $("#inputLocalNpssoSync")?.value?.trim() || "";
+    const statusEl = $("#localNpssoSyncStatus");
+    if (!val) {
+      if (statusEl) statusEl.textContent = isRu ? "Вставьте npsso токен." : "Please paste your npsso token.";
+      return;
+    }
+    if (statusEl) statusEl.textContent = isRu ? "Синхронизация с Sony PSN..." : "Syncing with Sony PSN...";
+    try {
+      const m = await psnService.syncCapturesFromNpsso(val);
+      openMediaGalleryModal({ filter: "all", silentRefresh: true });
+      showToast("PSN Media Gallery", isRu ? `Загружено снимков: ${m.totalCaptures}` : `Fetched ${m.totalCaptures} captures`, PS5Icons.check);
+    } catch (err) {
+      if (statusEl) {
+        statusEl.style.color = "#f87171";
+        statusEl.textContent = err.message;
+      }
+    }
+  });
+
+  $("#modalOverlay")?.querySelectorAll(".ps5-mg-card").forEach((card) => {
     card.onclick = () => {
       const idx = parseInt(card.dataset.mgIdx, 10);
-      const it = galleryItems[idx];
+      const it = filteredItems[idx];
       if (it) openMediaLightbox(it);
     };
   });
@@ -2754,31 +2953,47 @@ function openMediaLightbox(item) {
   const isRu = state.lang === "ru";
   SoundEngine.takeScreenshot();
 
+  const imgSrc = item.imageUrl || item.localUrl || "";
+  const gameTitle = item.gameTitle || item.game || "PlayStation 5";
+  const resText = item.width && item.height ? `${item.width}×${item.height}` : "PSN Cloud HD/4K";
+  const sizeKb = item.fileSize ? `${(item.fileSize / 1024 / 1024).toFixed(2)} MB` : "—";
+  const dateText = formatCaptureDate(item.takenAt || item.date);
+
   const html = `
     <div style="display:flex; flex-direction:column; gap:14px; width:100%;">
       <div style="position:relative; width:100%; aspect-ratio:16/9; border-radius:14px; overflow:hidden; background:#000; box-shadow:0 14px 40px rgba(0,0,0,0.8);">
-        <img src="${item.thumb}" style="width:100%; height:100%; object-fit:contain;" alt="${item.title}" />
+        <img src="${escapeHtml(imgSrc)}" style="width:100%; height:100%; object-fit:contain;" alt="${escapeHtml(item.title)}" />
         <div style="position:absolute; bottom:12px; left:12px; padding:4px 10px; border-radius:6px; background:rgba(0,0,0,0.8); color:#ffffff; font-size:12px; font-weight:600; border:1px solid rgba(255,255,255,0.2);">
-          ${item.trophy}
+          ${escapeHtml(gameTitle)}
         </div>
       </div>
 
       <div class="modal-spec-grid">
-        <div class="modal-spec-box"><span class="spec-label">${isRu ? "Игра" : "Game"}</span><span class="spec-val">${item.game}</span></div>
-        <div class="modal-spec-box"><span class="spec-label">${isRu ? "Разрешение" : "Resolution"}</span><span class="spec-val">${item.res}</span></div>
-        <div class="modal-spec-box"><span class="spec-label">${isRu ? "Дата снимка" : "Date"}</span><span class="spec-val">${item.date}</span></div>
-        <div class="modal-spec-box"><span class="spec-label">${isRu ? "Формат" : "Format"}</span><span class="spec-val">PNG 4K (Ultra HD)</span></div>
+        <div class="modal-spec-box"><span class="spec-label">${isRu ? "Игра" : "Game"}</span><span class="spec-val">${escapeHtml(gameTitle)}</span></div>
+        <div class="modal-spec-box"><span class="spec-label">${isRu ? "Разрешение" : "Resolution"}</span><span class="spec-val">${escapeHtml(resText)}</span></div>
+        <div class="modal-spec-box"><span class="spec-label">${isRu ? "Дата снимка" : "Date"}</span><span class="spec-val">${escapeHtml(dateText)}</span></div>
+        <div class="modal-spec-box"><span class="spec-label">${isRu ? "Размер / Тип" : "Size / Format"}</span><span class="spec-val">${escapeHtml(`${sizeKb} · ${item.fileType || "image/jpeg"}`)}</span></div>
       </div>
     </div>
   `;
 
   openModal({
-    tag: "CAPTURE PREVIEW",
-    title: item.title,
-    subtitle: item.game,
+    tag: "PSN CAPTURE PREVIEW",
+    title: item.title || gameTitle,
+    subtitle: gameTitle,
     content: html,
     isWide: true,
     actions: [
+      {
+        text: isRu ? "Скачать снимок" : "Download Image",
+        primary: false,
+        onClick: () => {
+          const a = document.createElement("a");
+          a.href = imgSrc;
+          a.download = `${(item.title || "psn_capture").replace(/[^a-z0-9_-]/gi, "_")}.jpg`;
+          a.click();
+        }
+      },
       {
         text: isRu ? "Назад в галерею" : "Back to Gallery",
         primary: true,
@@ -4978,6 +5193,9 @@ function init() {
     if ($("#modalTrophyCollection")?.classList.contains("active")) {
       renderTrophyCollectionModal({ preserveScroll: true });
     }
+    if ($("#modalOverlay")?.classList.contains("active") && $("#modalOverlay .ps5-mg-shell")) {
+      openMediaGalleryModal({ filter: state.mediaGalleryFilter, silentRefresh: true });
+    }
   };
   psnService.onUpdate(handleTelemetryRefresh);
   window.addEventListener("brawl:updated", handleTelemetryRefresh);
@@ -5014,7 +5232,10 @@ function init() {
   $("#btnSubmitJsonImport")?.addEventListener("click", submitPsnJsonImport);
 
   // Game Hero / Hub Interactions
-  $("#heroTrophySummary").addEventListener("click", () => openPSNModal());
+  $("#heroTrophySummary").addEventListener("click", () => {
+    if (getActiveItem()?.id === "media-gallery") openMediaGalleryModal();
+    else openPSNModal();
+  });
   $("#btnOptionsMenu").addEventListener("click", (e) => {
     e.stopPropagation();
     toggleContextMenu();

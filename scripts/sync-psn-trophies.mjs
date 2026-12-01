@@ -11,98 +11,32 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { cachePsnIconsInDataset } from './cache-icons.mjs';
+import {
+  exchangeNpssoForCode,
+  exchangeCodeForTokens,
+  getAccountIdFromToken,
+  buildPsnHeaders
+} from './psn-oauth.mjs';
+import {
+  syncPsnCapturesWithToken,
+  ensureEmptyCapturesManifest
+} from './sync-psn-captures.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
 const DATA_DIR = path.join(ROOT_DIR, 'data');
 const TROPHIES_JSON_PATH = path.join(DATA_DIR, 'psn-trophies.json');
 
-// Official Sony Client ID & Secret for PlayStation App OAuth
-const CLIENT_ID = '09515159-7237-4370-9b40-3806e67c0891';
-const CLIENT_SECRET_BASIC = 'MDk1MTUxNTktNzIzNy00MzcwLTliNDAtMzgwNmU2N2MwODkxOnVjUGprYTV0bnRCMktxc1A=';
-const REDIRECT_URI = 'com.scee.psxandroid.scecompcall://redirect';
-
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-/**
- * Step 1: Exchange 64-character NPSSO cookie for OAuth accessCode
- */
-async function exchangeNpssoForCode(npsso) {
-  const url = new URL('https://ca.account.sony.com/api/authz/v3/oauth/authorize');
-  url.searchParams.set('access_type', 'offline');
-  url.searchParams.set('client_id', CLIENT_ID);
-  url.searchParams.set('response_type', 'code');
-  url.searchParams.set('scope', 'psn:mobile.v2.core psn:clientapp');
-  url.searchParams.set('redirect_uri', REDIRECT_URI);
-
-  const res = await fetch(url.toString(), {
-    headers: {
-      Cookie: `npsso=${npsso}`,
-      'User-Agent': 'PlayStation/23.11.0 CFNetwork/1408.0.4 Darwin/22.5.0'
-    },
-    redirect: 'manual'
-  });
-
-  const location = res.headers.get('location');
-  if (!location) {
-    const body = await res.text().catch(() => '');
-    throw new Error(`NPSSO authorization failed (HTTP ${res.status}): ${body.slice(0, 180)}`);
-  }
-
-  const redirectUrl = new URL(location);
-  const code = redirectUrl.searchParams.get('code');
-  if (!code) {
-    throw new Error(`Failed to extract authorization code from redirect: ${location}`);
-  }
-
-  return code;
-}
-
-/**
- * Step 2: Exchange authorization code for bearer accessToken
- */
-async function exchangeCodeForTokens(code) {
-  const params = new URLSearchParams({
-    code,
-    redirect_uri: REDIRECT_URI,
-    grant_type: 'authorization_code',
-    token_format: 'jwt'
-  });
-
-  const res = await fetch('https://ca.account.sony.com/api/authz/v3/oauth/token', {
-    method: 'POST',
-    headers: {
-      Authorization: `Basic ${CLIENT_SECRET_BASIC}`,
-      'Content-Type': 'application/x-www-form-urlencoded'
-    },
-    body: params.toString()
-  });
-
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Failed to exchange code for access token (${res.status}): ${errText}`);
-  }
-
-  const data = await res.json();
-  return data.access_token;
-}
 
 /**
  * Step 3: Fetch Profile, Trophy Summary, Titles and Trophies from PSN
  */
 async function fetchPsnData(accessToken) {
-  const headers = {
-    Authorization: `Bearer ${accessToken}`,
-    'Accept-Language': 'ru-RU, ru;q=0.9, en-US;q=0.8',
-    'User-Agent': 'PlayStation/23.11.0 CFNetwork/1408.0.4 Darwin/22.5.0'
-  };
+  const headers = buildPsnHeaders(accessToken);
 
   // 1. User Profile (decode account_id from JWT since userProfile expects numeric accountId)
-  let accountId = 'me';
-  try {
-    const jwtPayload = JSON.parse(Buffer.from(accessToken.split('.')[1], 'base64url').toString('utf8'));
-    accountId = jwtPayload?.account_id || jwtPayload?.sub || 'me';
-  } catch (_) {}
+  const accountId = getAccountIdFromToken(accessToken);
 
   console.log(`Fetching user profile (accountId: ${accountId})...`);
   let onlineId = process.env.PSN_ONLINE_ID?.trim() || 'Cr1mnsx';
@@ -369,6 +303,7 @@ async function main() {
 
     if (fs.existsSync(TROPHIES_JSON_PATH)) {
       console.log(`Current cached dataset exists at: ${TROPHIES_JSON_PATH}`);
+      ensureEmptyCapturesManifest();
       return;
     }
 
@@ -376,6 +311,7 @@ async function main() {
     const defaultData = getBaseDataset();
     if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
     fs.writeFileSync(TROPHIES_JSON_PATH, JSON.stringify(defaultData, null, 2), 'utf8');
+    ensureEmptyCapturesManifest();
     console.log(`Created ${TROPHIES_JSON_PATH}`);
     return;
   }
@@ -444,6 +380,13 @@ async function main() {
     console.log(`✓ Saved slim index to ${TROPHIES_JSON_PATH} + per-game details to ${detailsDir} (total ${payload.games.length} games)`);
 
     await syncToSupabase(payload);
+
+    try {
+      await syncPsnCapturesWithToken(accessToken, { onlineId: payload.profile.onlineId });
+    } catch (capErr) {
+      console.warn(`Warning: Cloud Media Gallery captures sync skipped: ${capErr.message}`);
+    }
+
     console.log('=== Sync completed successfully! ===');
   } catch (err) {
     console.error('SYNC ERROR:', err.message);

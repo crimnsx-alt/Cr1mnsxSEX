@@ -6069,6 +6069,246 @@ button:active,
   font-size: 14px;
 }
 
+.ps5-mg-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ps5-mg-date-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.72);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+.ps5-mg-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 28px 20px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+}
+
+.ps5-mg-empty-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.ps5-mg-empty-desc {
+  max-width: 620px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ps5-text-muted);
+}
+
+.ps5-mg-local-sync {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 480px);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.ps5-mg-local-sync input {
+  flex: 1 1 240px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-size: 12.5px;
+}
+
+/* Inline Hero Captures Preview Strip (Media Gallery tab) */
+.ps5-hero-captures-strip {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ps5-hero-captures-strip[hidden] {
+  display: none !important;
+}
+
+.ps5-hc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ps5-hc-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ps5-hc-live-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: #38bdf8;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.ps5-hc-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.ps5-hc-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ps5-hc-grid {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+
+.ps5-hc-grid::-webkit-scrollbar {
+  display: none;
+}
+
+.ps5-hc-card {
+  position: relative;
+  flex: 0 0 210px;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(14, 20, 36, 0.8);
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.2s var(--ps5-ease), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ps5-hc-card:hover,
+.ps5-hc-card:focus-visible {
+  transform: translateY(-2px);
+  border-color: #ffffff;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65);
+  outline: none;
+}
+
+.ps5-hc-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ps5-hc-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(4, 7, 16, 0.88) 0%, transparent 65%);
+}
+
+.ps5-hc-meta {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  z-index: 2;
+}
+
+.ps5-hc-game {
+  font-size: 11px;
+  font-weight: 600;
+  color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ps5-hc-date {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.68);
+  flex-shrink: 0;
+}
+
+.ps5-hc-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: rgba(14, 20, 36, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(20px);
+}
+
+.ps5-hc-empty-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 280px;
+}
+
+.ps5-hc-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #38bdf8;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.8);
+  flex-shrink: 0;
+}
+
+.ps5-hc-empty-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.ps5-hc-empty-sub {
+  font-size: 12px;
+  color: var(--ps5-text-muted);
+  margin-top: 2px;
+}
+
+.ps5-hc-empty-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .ps5-hc-card {
+    flex: 0 0 170px;
+  }
+}
+
 /* =========================================================================
    PS5 TROPHY COLLECTION (1:1 PS5 System Hub Architecture)
    ========================================================================= */

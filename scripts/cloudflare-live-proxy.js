@@ -13,6 +13,8 @@
  * Supported Endpoints:
  *   GET /api/brawl/player?tag=2RGUQJQ0R   -> Official player + battlelog JSON
  *   GET /psn/profile                      -> Live PSN trophy summary & games
+ *   GET /psn/captures                     -> Live PSN Cloud Media Gallery screenshots & clips
+ *   GET /psn/capture-asset?id=<ugcId>     -> Streams signed PSN screenshot asset with CORS
  */
 
 const SONY_AUTH_HEADER = "Basic MDk1MTUxNTktNzIzNy00MzcwLTliNDAtMzgwNmU2N2MwODkxOnVjUGprYTV0bnRCMktxc1A=";
@@ -186,6 +188,101 @@ export default {
         );
       } catch (err) {
         return Response.json({ unlinked: true, error: err.message }, { status: 500, headers: corsHeaders });
+      }
+    }
+
+    // 3. Live PSN Cloud Media Gallery Captures (Screenshots & Video Previews)
+    if (url.pathname === "/psn/captures" || url.pathname === "/api/psn/captures") {
+      if (!env.PSN_NPSSO) {
+        return Response.json({ unlinked: true, totalCaptures: 0, captures: [], error: "PSN_NPSSO secret is not configured" }, { status: 200, headers: corsHeaders });
+      }
+      try {
+        const accessToken = await exchangePsnToken(env.PSN_NPSSO.trim());
+        const psnHeaders = {
+          Authorization: `Bearer ${accessToken}`,
+          "Accept-Language": "ru-RU, ru;q=0.9, en-US;q=0.8",
+          "User-Agent": "PlayStation/23.11.0 CFNetwork/1408.0.4 Darwin/22.5.0"
+        };
+        const galRes = await fetch(
+          "https://m.np.playstation.com/api/gameMediaService/v2/c2s/category/cloudMediaGallery/ugcType/all?includeTokenizedUrls=true&limit=30",
+          { headers: psnHeaders }
+        );
+        if (galRes.status === 404 || galRes.status === 204) {
+          return Response.json(
+            { onlineId: env.PSN_ONLINE_ID || "Cr1mnsx", psnLinked: true, source: "cloudflare-worker", lastSyncAt: new Date().toISOString(), totalCaptures: 0, screenshotsCount: 0, videosCount: 0, captures: [] },
+            { status: 200, headers: corsHeaders }
+          );
+        }
+        if (!galRes.ok) throw new Error(`Cloud Media Gallery HTTP ${galRes.status}`);
+        const galData = await galRes.json();
+        const docs = Array.isArray(galData?.ugcDocument) ? galData.ugcDocument : [];
+        const captures = docs
+          .filter((raw) => raw && (raw.id || raw.sourceUgcId))
+          .map((raw) => {
+            const id = String(raw.id || raw.sourceUgcId);
+            const isVideo = Number(raw.ugcType) === 2 || String(raw.fileType || "").toLowerCase().includes("mp4");
+            return {
+              id,
+              type: isVideo ? "video" : "screenshot",
+              title: raw.title || raw.sceTitleName || (isVideo ? "PS5 Video Clip" : "PS5 Screenshot"),
+              gameTitle: raw.sceTitleName || raw.titleName || "PlayStation 5",
+              titleId: raw.sceTitleId || "",
+              npCommId: raw.npCommId || "",
+              takenAt: raw.uploadDate || raw.createdDate || new Date().toISOString(),
+              fileSize: Number(raw.fileSize || 0),
+              fileType: raw.fileType || (isVideo ? "video/mp4" : "image/jpeg"),
+              width: Number(raw.width || 0),
+              height: Number(raw.height || 0),
+              isSpoiler: !!raw.isSpoiler,
+              durationSec: Number(raw.duration || raw.durationSec || 0),
+              imageUrl: `${url.origin}/psn/capture-asset?id=${encodeURIComponent(id)}`
+            };
+          });
+        const screenshotsCount = captures.filter((c) => c.type === "screenshot").length;
+        const videosCount = captures.filter((c) => c.type === "video").length;
+        return Response.json(
+          {
+            onlineId: env.PSN_ONLINE_ID || "Cr1mnsx",
+            psnLinked: true,
+            source: "cloudflare-worker",
+            lastSyncAt: new Date().toISOString(),
+            totalCaptures: captures.length,
+            screenshotsCount,
+            videosCount,
+            captures
+          },
+          { status: 200, headers: corsHeaders }
+        );
+      } catch (err) {
+        return Response.json({ unlinked: true, totalCaptures: 0, captures: [], error: err.message }, { status: 500, headers: corsHeaders });
+      }
+    }
+
+    // 4. Signed PSN Capture Asset Relay
+    if (url.pathname === "/psn/capture-asset" || url.pathname === "/api/psn/capture-asset") {
+      if (!env.PSN_NPSSO) return new Response("PSN_NPSSO not set", { status: 503, headers: corsHeaders });
+      const id = url.searchParams.get("id")?.trim();
+      if (!id || !/^[a-zA-Z0-9._:-]+$/.test(id)) return new Response("Invalid id", { status: 400, headers: corsHeaders });
+      try {
+        const accessToken = await exchangePsnToken(env.PSN_NPSSO.trim());
+        const psnHeaders = {
+          Authorization: `Bearer ${accessToken}`,
+          "Accept-Language": "ru-RU, ru;q=0.9, en-US;q=0.8",
+          "User-Agent": "PlayStation/23.11.0 CFNetwork/1408.0.4 Darwin/22.5.0"
+        };
+        const uRes = await fetch(`https://m.np.playstation.com/api/gameMediaService/v2/c2s/ugc/${encodeURIComponent(id)}/url`, { headers: psnHeaders });
+        if (!uRes.ok) return new Response(`UGC URL failed (${uRes.status})`, { status: 502, headers: corsHeaders });
+        const uData = await uRes.json();
+        const assetUrl = uData.screenshotUrl || uData.thumbnailUrl || uData.streamingPreviewImage || uData.downloadUrl;
+        if (!assetUrl) return new Response("No asset URL available", { status: 404, headers: corsHeaders });
+        const imgRes = await fetch(assetUrl);
+        if (!imgRes.ok) return new Response(`CDN fetch failed (${imgRes.status})`, { status: 502, headers: corsHeaders });
+        const headers = new Headers(corsHeaders);
+        headers.set("Content-Type", imgRes.headers.get("content-type") || "image/jpeg");
+        headers.set("Cache-Control", "public, max-age=3600");
+        return new Response(imgRes.body, { status: 200, headers });
+      } catch (err) {
+        return new Response(err.message, { status: 500, headers: corsHeaders });
       }
     }
 

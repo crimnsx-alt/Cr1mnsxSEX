@@ -13,6 +13,7 @@ import { getLiveSyncSettings } from "./live-sync-config.js";
 
 const STORAGE_CUSTOM_KEY = "psn_custom_trophy_data";
 const STORAGE_SNAPSHOT_KEY = "psn_snapshot_cache_v2";
+const STORAGE_CAPTURES_CACHE_KEY = "psn_captures_cache_v1";
 const STORAGE_BRAWL_BRIDGE_KEY = "ps5_brawl_trophies_bridge_v2";
 const REMOVED_GAME_IDS = new Set(["NPWR10004_00", "NPWR10005_00"]);
 const REMOVED_GAME_TITLES = ["celeste", "hollow knight"];
@@ -32,14 +33,81 @@ class PsnTrophyService {
     this.browserGames = [];
     this.externalGames = new Map();
     this.games = [];
+    this.captures = [];
+    this.capturesMeta = {
+      onlineId: "Cr1mnsx",
+      psnLinked: false,
+      lastSyncAt: null,
+      source: "json",
+      totalCaptures: 0,
+      screenshotsCount: 0,
+      videosCount: 0
+    };
     this.listeners = new Set();
     this.isLoading = false;
+    this.isLoadingCaptures = false;
     this.lastError = null;
     this.syncSource = "json"; // 'live-proxy' | 'supabase' | 'json' | 'custom'
     this._pollTimer = null;
     this._lastNotifySig = "";
     this._detailsCache = new Map();
     this._hydrateSnapshotSync();
+    this._hydrateCapturesSnapshotSync();
+  }
+
+  _normalizeCaptures(rawList = []) {
+    if (!Array.isArray(rawList)) return [];
+    return rawList
+      .filter((cap) => cap && cap.id && (cap.imageUrl || cap.localUrl))
+      .map((cap) => ({
+        id: String(cap.id),
+        type: cap.type === "video" ? "video" : "screenshot",
+        title: cap.title || cap.gameTitle || "PS5 Capture",
+        gameTitle: cap.gameTitle || "PlayStation 5",
+        titleId: cap.titleId || "",
+        npCommId: cap.npCommId || "",
+        takenAt: cap.takenAt || null,
+        fileSize: Number(cap.fileSize || 0),
+        fileType: cap.fileType || (cap.type === "video" ? "video/mp4" : "image/jpeg"),
+        width: Number(cap.width || 0),
+        height: Number(cap.height || 0),
+        isSpoiler: !!cap.isSpoiler,
+        durationSec: Number(cap.durationSec || 0),
+        localUrl: cap.localUrl || "",
+        imageUrl: cap.imageUrl || cap.localUrl || ""
+      }));
+  }
+
+  _hydrateCapturesSnapshotSync() {
+    try {
+      const raw = localStorage.getItem(STORAGE_CAPTURES_CACHE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.captures)) {
+        this.captures = this._normalizeCaptures(parsed.captures);
+        this.capturesMeta = {
+          onlineId: parsed.onlineId || "Cr1mnsx",
+          psnLinked: Boolean(parsed.psnLinked),
+          lastSyncAt: parsed.lastSyncAt || null,
+          source: parsed.source || "cache",
+          totalCaptures: this.captures.length,
+          screenshotsCount: this.captures.filter((c) => c.type === "screenshot").length,
+          videosCount: this.captures.filter((c) => c.type === "video").length
+        };
+      }
+    } catch (_) {}
+  }
+
+  _saveCapturesSnapshotCache() {
+    try {
+      localStorage.setItem(
+        STORAGE_CAPTURES_CACHE_KEY,
+        JSON.stringify({
+          ...this.capturesMeta,
+          captures: this.captures
+        })
+      );
+    } catch (_) {}
   }
 
   _hydrateSnapshotSync() {
@@ -125,7 +193,10 @@ class PsnTrophyService {
       prof.lastSyncAt || "",
       (this.baseGames || []).length,
       firstRecent?.earnedDateTime || "",
-      this._computeGameEntrySig(brawl)
+      this._computeGameEntrySig(brawl),
+      this.captures.length,
+      this.captures[0]?.id || "",
+      this.capturesMeta?.lastSyncAt || ""
     ].join("|");
   }
 
@@ -295,9 +366,123 @@ class PsnTrophyService {
       summary: this.getAggregatedSummary(),
       recentTrophies: mergedRecent,
       games: this.games,
+      captures: this.captures,
+      capturesMeta: this.capturesMeta,
       syncSource: this.syncSource,
       lastError: this.lastError
     };
+  }
+
+  async loadCaptures({ silent = false } = {}) {
+    if (!silent) this.isLoadingCaptures = true;
+    const settings = getLiveSyncSettings();
+    const isStaticHost =
+      typeof window !== "undefined" &&
+      (window.location.hostname.endsWith(".github.io") || window.location.protocol === "file:");
+
+    const endpoints = [];
+    if (settings.psnProxyUrl) {
+      endpoints.push({ source: "live-proxy", url: `${settings.psnProxyUrl}/psn/captures` });
+    }
+    if (!isStaticHost) {
+      endpoints.push({ source: "server", url: `/api/psn/captures?t=${Date.now()}` });
+    }
+    endpoints.push({
+      source: "json",
+      url: silent ? `data/psn-captures.json?t=${Date.now()}` : "data/psn-captures.json"
+    });
+
+    const mergedById = new Map();
+    let bestMeta = null;
+
+    for (const ep of endpoints) {
+      try {
+        const res = await fetch(ep.url, ep.source === "json" && !silent ? undefined : { cache: "no-store" });
+        if (!res.ok) continue;
+        const ct = res.headers.get("content-type") || "";
+        if (!ct.includes("application/json")) continue;
+        const payload = await res.json();
+        const items = this._normalizeCaptures(payload?.captures);
+        if (!bestMeta && payload && (payload.psnLinked || items.length > 0 || ep.source === "json")) {
+          bestMeta = {
+            onlineId: payload.onlineId || this.profile?.onlineId || "Cr1mnsx",
+            psnLinked: Boolean(payload.psnLinked),
+            lastSyncAt: payload.lastSyncAt || null,
+            source: payload.source || ep.source
+          };
+        }
+        for (const item of items) {
+          if (!mergedById.has(item.id)) {
+            mergedById.set(item.id, item);
+          } else {
+            const cur = mergedById.get(item.id);
+            mergedById.set(item.id, {
+              ...cur,
+              localUrl: cur.localUrl || item.localUrl,
+              imageUrl: cur.localUrl || item.localUrl || cur.imageUrl || item.imageUrl
+            });
+          }
+        }
+        if (ep.source === "json" || (ep.source === "live-proxy" && items.length > 0)) {
+          // Always also check static snapshot for older locally-cached captures beyond Sony's 14d TTL
+          if (ep.source !== "json") continue;
+        }
+      } catch (_) {}
+    }
+
+    const nextCaptures = Array.from(mergedById.values()).sort(
+      (a, b) => new Date(b.takenAt || 0).getTime() - new Date(a.takenAt || 0).getTime()
+    );
+
+    this.captures = nextCaptures;
+    this.capturesMeta = {
+      onlineId: bestMeta?.onlineId || this.capturesMeta.onlineId || "Cr1mnsx",
+      psnLinked: Boolean(bestMeta?.psnLinked || nextCaptures.length > 0),
+      lastSyncAt: bestMeta?.lastSyncAt || this.capturesMeta.lastSyncAt || null,
+      source: bestMeta?.source || "json",
+      totalCaptures: nextCaptures.length,
+      screenshotsCount: nextCaptures.filter((c) => c.type === "screenshot").length,
+      videosCount: nextCaptures.filter((c) => c.type === "video").length
+    };
+    this.isLoadingCaptures = false;
+    this._saveCapturesSnapshotCache();
+
+    const nextSig = this._computeStateSig();
+    if (!silent || nextSig !== this._lastNotifySig) {
+      this._lastNotifySig = nextSig;
+      this._notify();
+    }
+    return this.captures;
+  }
+
+  async syncCapturesFromNpsso(npsso) {
+    const res = await fetch("/api/psn/captures/sync", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ npsso: String(npsso || "").trim() })
+    });
+    const data = await res.json();
+    if (!res.ok || !data?.ok) {
+      throw new Error(data?.error || `HTTP ${res.status}`);
+    }
+    await this.loadCaptures({ silent: false });
+    return data.manifest;
+  }
+
+  getCaptures(filter = "all", gameFilter = "all") {
+    let list = this.captures || [];
+    if (filter === "screenshot" || filter === "video") {
+      list = list.filter((c) => c.type === filter);
+    }
+    if (gameFilter && gameFilter !== "all") {
+      list = list.filter((c) => c.gameTitle === gameFilter);
+    }
+    return list;
+  }
+
+  getLatestScreenshot() {
+    const shots = this.getCaptures("screenshot");
+    return shots[0] || this.captures?.[0] || null;
   }
 
   startLivePolling() {
@@ -332,6 +517,7 @@ class PsnTrophyService {
     if (!silent) this.isLoading = true;
     this.lastError = null;
     const settings = getLiveSyncSettings();
+    this.loadCaptures({ silent }).catch(() => {});
 
     const finishLoad = () => {
       this._rebuildMergedGames();

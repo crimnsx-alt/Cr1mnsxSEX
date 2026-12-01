@@ -2,11 +2,14 @@ import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { syncPsnCapturesWithNpsso } from './sync-psn-captures.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 const PORT = 8080;
+let lastAutoCaptureSyncAt = 0;
+let autoCaptureSyncPromise = null;
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -33,7 +36,8 @@ const server = http.createServer((req, res) => {
   console.log(`[REQ] ${req.method} ${req.url}`);
   // CORS & No-Cache headers to ensure instant, reliable loading in IDE webview
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, HEAD, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
 
   if (req.method === 'OPTIONS') {
@@ -140,6 +144,88 @@ const server = http.createServer((req, res) => {
 
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify({ unlinked: true, onlineId }));
+    return;
+  }
+
+  // Dedicated PSN Cloud Captures endpoint (live proxy, env PSN_NPSSO auto-refresh, or local snapshot)
+  if (reqPath === '/api/psn/captures') {
+    const psnProxyUrl = process.env.PSN_PROXY_URL?.trim();
+    const capturesJsonPath = path.join(ROOT_DIR, 'data', 'psn-captures.json');
+
+    const serveLocalCaptures = () => {
+      if (fs.existsSync(capturesJsonPath)) {
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(fs.readFileSync(capturesJsonPath, 'utf8'));
+      } else {
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ onlineId: 'Cr1mnsx', psnLinked: false, totalCaptures: 0, captures: [] }));
+      }
+    };
+
+    if (psnProxyUrl) {
+      fetch(`${psnProxyUrl.replace(/\/+$/, '')}/psn/captures?t=${Date.now()}`)
+        .then(async (pRes) => {
+          if (!pRes.ok) throw new Error(`Captures proxy HTTP ${pRes.status}`);
+          const data = await pRes.json();
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify(data));
+        })
+        .catch(serveLocalCaptures);
+      return;
+    }
+
+    const envNpsso = process.env.PSN_NPSSO?.trim();
+    if (envNpsso && Date.now() - lastAutoCaptureSyncAt > 60000) {
+      lastAutoCaptureSyncAt = Date.now();
+      if (!autoCaptureSyncPromise) {
+        autoCaptureSyncPromise = syncPsnCapturesWithNpsso(envNpsso)
+          .catch(() => null)
+          .finally(() => { autoCaptureSyncPromise = null; });
+      }
+      autoCaptureSyncPromise.then((manifest) => {
+        if (manifest) {
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify(manifest));
+        } else {
+          serveLocalCaptures();
+        }
+      });
+      return;
+    }
+
+    serveLocalCaptures();
+    return;
+  }
+
+  // On-demand local capture sync using a user-provided NPSSO token (kept strictly in memory)
+  if (reqPath === '/api/psn/captures/sync' && req.method === 'POST') {
+    const chunks = [];
+    let totalBytes = 0;
+    req.on('data', (chunk) => {
+      totalBytes += chunk.length;
+      if (totalBytes <= 8192) chunks.push(chunk);
+    });
+    req.on('end', async () => {
+      try {
+        const bodyText = Buffer.concat(chunks).toString('utf8');
+        let npsso = bodyText.trim();
+        if (npsso.startsWith('{')) {
+          const parsed = JSON.parse(npsso);
+          npsso = String(parsed.npsso || '').trim();
+        }
+        if (!npsso || npsso.length < 20) {
+          res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: 'Некорректный NPSSO токен' }));
+          return;
+        }
+        const manifest = await syncPsnCapturesWithNpsso(npsso);
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: true, manifest }));
+      } catch (err) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
+    });
     return;
   }
 
