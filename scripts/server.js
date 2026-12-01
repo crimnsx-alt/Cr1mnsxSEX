@@ -6,6 +6,12 @@ import {
   syncPsnCapturesWithNpsso,
   syncPsnCapturesAuto
 } from './sync-psn-captures.mjs';
+import {
+  syncLocalCapturesDir,
+  hasImageMagicBytes,
+  sanitizeUploadFilename,
+  CAPTURES_ASSETS_DIR
+} from './sync-local-captures.mjs';
 import { readPsnSession } from './psn-oauth.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -157,12 +163,18 @@ const server = http.createServer((req, res) => {
     const capturesJsonPath = path.join(ROOT_DIR, 'data', 'psn-captures.json');
 
     const serveLocalCaptures = () => {
-      if (fs.existsSync(capturesJsonPath)) {
+      try {
+        const manifest = syncLocalCapturesDir({ ifMissingOnly: true });
         res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-        res.end(fs.readFileSync(capturesJsonPath, 'utf8'));
-      } else {
-        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-        res.end(JSON.stringify({ onlineId: 'Cr1mnsx', psnLinked: false, totalCaptures: 0, captures: [] }));
+        res.end(JSON.stringify(manifest));
+      } catch (_) {
+        if (fs.existsSync(capturesJsonPath)) {
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(fs.readFileSync(capturesJsonPath, 'utf8'));
+        } else {
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ onlineId: 'Cr1mnsx', psnLinked: false, totalCaptures: 0, captures: [] }));
+        }
       }
     };
 
@@ -201,6 +213,65 @@ const server = http.createServer((req, res) => {
     }
 
     serveLocalCaptures();
+    return;
+  }
+
+  // On-demand local capture upload from Mac/USB/PlayStation App (loopback localhost only)
+  if (reqPath === '/api/psn/captures/upload' && req.method === 'POST') {
+    const remoteIp = req.socket?.remoteAddress || '';
+    const hostHeader = String(req.headers.host || '').split(':')[0].toLowerCase();
+    const isLoopback = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(remoteIp);
+    const isLocalHost = hostHeader === '127.0.0.1' || hostHeader === 'localhost';
+    if (!isLoopback || !isLocalHost) {
+      res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: 'Загрузка разрешена только локально владельцу.' }));
+      return;
+    }
+
+    const chunks = [];
+    let totalBytes = 0;
+    const MAX_UPLOAD_BYTES = 32 * 1024 * 1024;
+    req.on('data', (chunk) => {
+      totalBytes += chunk.length;
+      if (totalBytes <= MAX_UPLOAD_BYTES) chunks.push(chunk);
+    });
+    req.on('end', () => {
+      try {
+        if (totalBytes > MAX_UPLOAD_BYTES) {
+          res.writeHead(413, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: 'Слишком большой пакет файлов (макс. 32 МБ за раз).' }));
+          return;
+        }
+        const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        const files = Array.isArray(parsed?.files) ? parsed.files : [];
+        if (files.length === 0) {
+          res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: 'Не выбраны изображения.' }));
+          return;
+        }
+
+        if (!fs.existsSync(CAPTURES_ASSETS_DIR)) fs.mkdirSync(CAPTURES_ASSETS_DIR, { recursive: true });
+        let added = 0;
+        for (const f of files) {
+          const b64Part = String(f?.dataUrl || '').replace(/^data:[^;]+;base64,/, '');
+          if (!b64Part) continue;
+          const buf = Buffer.from(b64Part, 'base64');
+          if (!hasImageMagicBytes(buf)) continue;
+          const safeName = sanitizeUploadFilename(f?.name || `ps5_${Date.now()}_${added}.jpg`);
+          const targetPath = path.join(CAPTURES_ASSETS_DIR, safeName);
+          if (!targetPath.startsWith(CAPTURES_ASSETS_DIR)) continue;
+          fs.writeFileSync(targetPath, buf);
+          added++;
+        }
+
+        const manifest = syncLocalCapturesDir();
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: true, added, manifest }));
+      } catch (err) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
+    });
     return;
   }
 

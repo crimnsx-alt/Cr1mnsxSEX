@@ -470,6 +470,33 @@ class PsnTrophyService {
     return data.manifest;
   }
 
+  async uploadLocalCaptures(fileList) {
+    const rawFiles = Array.from(fileList || []).filter((f) => f && f.size > 0);
+    if (rawFiles.length === 0) {
+      throw new Error("Выберите хотя бы одно изображение (.jpg, .png, .webp).");
+    }
+
+    const toDataUrl = (file) => new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve({ name: file.name, dataUrl: reader.result });
+      reader.onerror = () => reject(new Error(`Ошибка чтения файла: ${file.name}`));
+      reader.readAsDataURL(file);
+    });
+
+    const files = await Promise.all(rawFiles.slice(0, 30).map(toDataUrl));
+    const res = await fetch("/api/psn/captures/upload", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ files })
+    });
+    const data = await res.json();
+    if (!res.ok || !data?.ok) {
+      throw new Error(data?.error || `HTTP ${res.status}`);
+    }
+    await this.loadCaptures({ silent: false });
+    return data;
+  }
+
   getCaptures(filter = "all", gameFilter = "all") {
     let list = this.captures || [];
     if (filter === "screenshot" || filter === "video") {

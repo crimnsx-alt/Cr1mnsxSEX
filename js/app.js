@@ -16,15 +16,15 @@ import {
   controlCenterItems,
   searchCatalog,
   defaultProfileTelemetry
-} from "./data.js?v=20261201_psn_auto";
+} from "./data.js?v=20261201_local_media";
 import { FriendsService, PRESET_AVATARS, escapeHtml } from "./friends-service.js";
-import { psnService } from "./psn-service.js?v=20261201_psn_auto";
+import { psnService } from "./psn-service.js?v=20261201_local_media";
 import { SoundEngine } from "./sound.js";
 import { PS5Icons } from "./icons.js";
 import { PS5ParticleEngine } from "./particles.js?v=20261126_eco_m1";
 import { twitchService } from "./twitch-service.js?v=20261125_fast_v2";
 import { youtubeService } from "./youtube-service.js?v=20261125_fast_v2";
-import { brawlService } from "./brawl-service.js?v=20261201_psn_auto";
+import { brawlService } from "./brawl-service.js?v=20261201_local_media";
 import { getLiveSyncSettings } from "./live-sync-config.js";
 import {
   isOwnerAuthorized,
@@ -2834,28 +2834,37 @@ function openMediaGalleryModal(options = {}) {
             : (isRu ? "Нет элементов в выбранном фильтре" : "No captures in selected filter")}
         </div>
         <p class="ps5-mg-empty-desc">
-          ${isRu
-            ? "Снимки экрана с PS5 подгружаются автоматически из PlayStation Cloud Media Gallery при активной серверной сессии PSN."
-            : "PS5 screenshots sync automatically from PlayStation Cloud Media Gallery once an active PSN session is connected."}
+          ${isLocalHost
+            ? (isRu
+                ? "Выберите скриншоты с Mac / USB-флешки PS5 / из PlayStation App (или перетащите фото прямо сюда) — они сразу попадут в галерею без входа на сайт Sony."
+                : "Select or drop PS5 screenshots from Mac / USB / PlayStation App — they will appear instantly without Sony web sign-in.")
+            : (isRu
+                ? "Снимки экрана с PS5 появятся здесь автоматически сразу после синхронизации галереи владельцем."
+                : "PS5 screenshots will appear here automatically once synced by the site owner.")}
         </p>
         ${isLocalHost && allCaptures.length === 0 ? `
-          <div class="ps5-mg-local-sync">
-            <input id="inputLocalNpssoSync" type="password" autocomplete="off" placeholder="${isRu ? 'Вставьте npsso или {&quot;npsso&quot;:&quot;...&quot;} с Sony ssocookie...' : 'Paste npsso or {&quot;npsso&quot;:&quot;...&quot;} from Sony ssocookie...'}" />
-            <button type="button" id="btnLocalNpssoSync" class="ps5-btn-sec ps5-btn-sec--sm">${isRu ? "Загрузить скрины" : "Fetch Captures"}</button>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+            <button type="button" id="btnMgPickFiles" class="ps5-btn-primary" style="padding:9px 18px; border-radius:999px; font-size:13px;">${isRu ? "Выбрать скрины (Mac / USB / PS App)" : "Pick Screenshots"}</button>
+            <button type="button" id="btnMgRefreshEmpty" class="ps5-btn-sec ps5-btn-sec--sm">${isRu ? "Проверить обновления" : "Check Updates"}</button>
+          </div>
+          <div class="ps5-mg-local-sync" style="margin-top:6px;">
+            <input id="inputLocalNpssoSync" type="password" autocomplete="off" placeholder="${isRu ? 'Или вставьте npsso / {&quot;npsso&quot;:&quot;...&quot;}' : 'Or paste npsso / {&quot;npsso&quot;:&quot;...&quot;}'}" />
+            <button type="button" id="btnLocalNpssoSync" class="ps5-btn-sec ps5-btn-sec--sm">${isRu ? "Через PSN" : "Via PSN"}</button>
           </div>
           <div id="localNpssoSyncStatus" style="font-size:12px; color:#94a3b8;"></div>
-        ` : ""}
-        <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
-          ${isLocalHost ? `<a href="https://ca.account.sony.com/api/v1/ssocookie" target="_blank" rel="noopener" class="ps5-btn-sec ps5-btn-sec--sm" style="text-decoration:none; display:inline-flex; align-items:center;">${isRu ? "Получить Sony npsso" : "Get Sony npsso"}</a>` : ""}
-          <button type="button" id="btnMgRefreshEmpty" class="ps5-btn-sec ps5-btn-sec--sm">${isRu ? "Проверить обновления" : "Check Updates"}</button>
-        </div>
+        ` : `
+          <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+            <button type="button" id="btnMgRefreshEmpty" class="ps5-btn-sec ps5-btn-sec--sm">${isRu ? "Проверить обновления" : "Check Updates"}</button>
+          </div>
+        `}
       </div>
     `;
 
   const syncTimeLabel = meta.lastSyncAt ? formatCaptureDate(meta.lastSyncAt) : (isRu ? "Ожидание" : "Pending");
 
   const html = `
-    <div class="ps5-mg-shell">
+    <div class="ps5-mg-shell" id="ps5MgDropZone">
+      ${isLocalHost ? `<input id="inputLocalFilesUpload" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden />` : ""}
       <div class="ps5-mg-tabs-row">
         <div class="ps5-mg-tabs">
           <button type="button" class="ps5-mg-tab${filter === "all" ? " active" : ""}" data-mg-filter="all">${isRu ? `Все (${allCaptures.length})` : `All (${allCaptures.length})`}</button>
@@ -2864,6 +2873,7 @@ function openMediaGalleryModal(options = {}) {
         </div>
         <div class="ps5-mg-toolbar">
           <span style="font-size:12px; color:rgba(255,255,255,0.55);">${isRu ? `Синк: ${syncTimeLabel}` : `Sync: ${syncTimeLabel}`}</span>
+          ${isLocalHost && allCaptures.length > 0 ? `<button type="button" class="ps5-btn-sec ps5-btn-sec--sm" id="btnMgPickFilesToolbar">${isRu ? "+ Добавить" : "+ Add"}</button>` : ""}
           <button type="button" class="ps5-btn-sec ps5-btn-sec--sm" id="btnMgSyncNow">${isRu ? "Обновить" : "Refresh"}</button>
         </div>
       </div>
@@ -2875,8 +2885,8 @@ function openMediaGalleryModal(options = {}) {
     tag: "PSN MEDIA GALLERY",
     title: isRu ? "Галерея мультимедиа PSN" : "PSN Media Gallery",
     subtitle: isRu
-      ? `Автосинхронизация снимков экрана PlayStation Network (${escapeHtml(meta.onlineId || "Cr1mnsx")})`
-      : `Auto-synced PlayStation Network captures (${escapeHtml(meta.onlineId || "Cr1mnsx")})`,
+      ? `Снимки экрана PlayStation Network (${escapeHtml(meta.onlineId || "Cr1mnsx")})`
+      : `PlayStation Network Captures (${escapeHtml(meta.onlineId || "Cr1mnsx")})`,
     content: html,
     isWide: true,
     actions: []
@@ -2888,6 +2898,50 @@ function openMediaGalleryModal(options = {}) {
   $("#modalOverlay")?.querySelectorAll(".ps5-mg-tab[data-mg-filter]").forEach((btn) => {
     btn.onclick = () => openMediaGalleryModal({ filter: btn.dataset.mgFilter, silentRefresh: true });
   });
+
+  const handleLocalFiles = async (fileList) => {
+    const statusEl = $("#localNpssoSyncStatus");
+    if (statusEl) {
+      statusEl.style.color = "#94a3b8";
+      statusEl.textContent = isRu ? "Сохранение скриншотов в галерею..." : "Saving screenshots...";
+    }
+    try {
+      const res = await psnService.uploadLocalCaptures(fileList);
+      applyLanguageAndTelemetry();
+      openMediaGalleryModal({ filter: "all", silentRefresh: true });
+      showToast("PSN Media Gallery", isRu ? `Добавлено скриншотов: ${res.added}` : `Added ${res.added} screenshots`, PS5Icons.check);
+    } catch (err) {
+      if (statusEl) {
+        statusEl.style.color = "#f87171";
+        statusEl.textContent = err.message;
+      } else {
+        showToast("PSN Media Gallery", err.message, PS5Icons.warning);
+      }
+    }
+  };
+
+  const fileInput = $("#inputLocalFilesUpload");
+  $("#btnMgPickFiles")?.addEventListener("click", () => fileInput?.click());
+  $("#btnMgPickFilesToolbar")?.addEventListener("click", () => fileInput?.click());
+  fileInput?.addEventListener("change", (e) => {
+    if (e.target?.files?.length) handleLocalFiles(e.target.files);
+  });
+
+  if (isLocalHost) {
+    const dropZone = $("#ps5MgDropZone");
+    dropZone?.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropZone.style.outline = "2px dashed rgba(56,189,248,0.65)";
+    });
+    dropZone?.addEventListener("dragleave", () => {
+      dropZone.style.outline = "none";
+    });
+    dropZone?.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropZone.style.outline = "none";
+      if (e.dataTransfer?.files?.length) handleLocalFiles(e.dataTransfer.files);
+    });
+  }
 
   $("#btnMgSyncNow")?.addEventListener("click", async () => {
     await psnService.loadCaptures({ silent: false });
