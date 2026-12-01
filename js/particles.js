@@ -77,8 +77,7 @@ export class PS5ParticleEngine {
       document.body.classList.contains("view-twitch") ||
       document.body.classList.contains("view-youtube") ||
       document.body.classList.contains("view-brawl") ||
-      document.body.classList.contains("modal-open") ||
-      document.body.classList.contains("hub-active")
+      document.body.classList.contains("modal-open")
     );
   }
 

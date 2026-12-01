@@ -13,7 +13,7 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" /></noscript>
   <link rel="preload" as="image" href="assets/bg_monica.jpg" fetchpriority="high" />
   <link rel="preload" as="fetch" href="data/psn-trophies.json" crossorigin />
-  <link rel="modulepreload" href="js/data.js?v=20261201_no_sound" />
+  <link rel="modulepreload" href="js/data.js?v=20261201_no_hub" />
   <link rel="modulepreload" href="js/icons.js" />
   <link rel="modulepreload" href="js/psn-service.js" />
   <link rel="modulepreload" href="js/brawl-service.js?v=20261125_fast_v2" />
@@ -22,7 +22,7 @@
   <link rel="dns-prefetch" href="https://www.twitch.tv" />
   <link rel="dns-prefetch" href="https://player.twitch.tv" />
   <link rel="dns-prefetch" href="https://decapi.me" />
-  <link rel="stylesheet" href="css/style.css?v=20261201_no_sound" />
+  <link rel="stylesheet" href="css/style.css?v=20261201_no_hub" />
   <script>
     window.requestIdleCallback = window.requestIdleCallback || function(cb) {
       return setTimeout(function() {
@@ -971,59 +971,12 @@
         </div>
       </main>
 
-      <!-- GLOBAL PS5 BOTTOM BAR (DualSense Controller Hints & Scroll Cue) -->
+      <!-- GLOBAL PS5 BOTTOM BAR (DualSense Controller Hints) -->
       <footer class="ps5-bottom-bar blur-fade-stagger" style="--stagger-index: 11" id="ps5BottomBar">
-        <div id="scrollDownCue" class="ps5-scroll-cue" role="button" tabindex="0" hidden>
-          <span id="iconScrollDown"></span>
-          <span id="lblScrollHubCue">Нажмите ↓ или прокрутите вниз — Центр игры</span>
-        </div>
-
         <div class="ps5-controller-hints" id="ps5ControllerHints"></div>
       </footer>
 
     </div>
-
-    <!-- LEVEL 1: GAME HUB VIEW (Slides up on ArrowDown / Scroll) -->
-    <section id="stageGameHub" class="stage-game-hub" aria-label="Центр игры">
-      <div class="hub-nav-header">
-        <div class="hub-game-identity">
-          <div id="hubGameThumb" class="hub-game-thumb"></div>
-          <div class="hub-game-meta">
-            <h2 id="hubGameTitle" class="hub-game-title">Grand Theft Auto: Vice City</h2>
-            <span id="hubGamePublisher" class="hub-game-publisher">Rockstar Games • reVC WASM Engine</span>
-          </div>
-        </div>
-        <div class="hub-header-actions">
-          <button id="scrollUpCue" class="ps5-btn-sec" type="button">
-            <span id="lblBackHome">В главное меню</span> ↑
-          </button>
-        </div>
-      </div>
-
-      <div class="hub-block">
-        <div class="hub-block-header">
-          <h3 class="hub-block-title" id="lblActivitiesTitle">События и активности</h3>
-          <span class="hub-block-badge" id="lblActivitiesBadge">Карточки PS5</span>
-        </div>
-        <div id="activityCarousel" class="activity-carousel"></div>
-      </div>
-
-      <div class="hub-block">
-        <div class="hub-block-header">
-          <h3 class="hub-block-title" id="lblNewsTitle">Официальные новости и обновления</h3>
-          <span class="hub-block-badge" id="lblNewsBadge">Лента событий</span>
-        </div>
-        <div id="hubNewsFeed" class="news-feed-grid"></div>
-      </div>
-
-      <div class="hub-block">
-        <div class="hub-block-header">
-          <h3 class="hub-block-title" id="lblTrophiesProjectTitle">Призы и достижения</h3>
-          <span class="hub-block-badge" id="lblTrophiesProjectBadge">PlayStation Network</span>
-        </div>
-        <div id="hubTrophies" class="hub-trophies-row"></div>
-      </div>
-    </section>
 
   </div>
 
@@ -1995,6 +1948,6 @@
       document.getElementById('btnOpenFriendRequests')?.addEventListener('click', (e) => { e.stopPropagation(); openReq(); });
     });
   </script>
-  <script type="module" src="js/app.js?v=20261201_no_sound"></script>
+  <script type="module" src="js/app.js?v=20261201_no_hub"></script>
 </body>
 </html>

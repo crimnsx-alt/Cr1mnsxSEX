@@ -16,7 +16,7 @@ import {
   controlCenterItems,
   searchCatalog,
   defaultProfileTelemetry
-} from "./data.js?v=20261201_no_sound";
+} from "./data.js?v=20261201_no_hub";
 import { FriendsService, PRESET_AVATARS, escapeHtml } from "./friends-service.js";
 import { psnService } from "./psn-service.js";
 import { SoundEngine } from "./sound.js";
@@ -34,7 +34,6 @@ const state = {
   lang: "ru", // "ru" | "en"
   category: "games", // "games" | "media"
   activeId: "welcome",
-  isHubOpen: false,
   isControlCenterOpen: false,
   particlesEnabled: true,
   settingsSection: "accounts",
@@ -100,7 +99,6 @@ function hydrateStaticIcons() {
 
   $("#iconOptionsDots").innerHTML = PS5Icons.dots;
   $("#iconHeroTrophy").innerHTML = PS5Icons.trophy;
-  $("#iconScrollDown").innerHTML = PS5Icons.chevronDown;
   $("#iconSearchModal").innerHTML = PS5Icons.search;
 
   $("#ctxIconInfo").innerHTML = PS5Icons.info;
@@ -553,7 +551,6 @@ function initDynamicTopbar() {
 
   window.addEventListener("scroll", () => handleScroll(null), { passive: true });
   document.getElementById("viewportStage")?.addEventListener("scroll", (e) => handleScroll(e.target), { passive: true });
-  document.getElementById("stageGameHub")?.addEventListener("scroll", (e) => handleScroll(e.target), { passive: true });
   document.getElementById("ps5WelcomeView")?.addEventListener("scroll", (e) => handleScroll(e.target), { passive: true });
 }
 
@@ -703,14 +700,6 @@ function applyLanguageAndTelemetry() {
   }
   $("#lblFriendActivityTitle").textContent = S("friendActivityTitle");
   $("#lblFriendActivitySub").textContent = S("friendActivitySub");
-  $("#lblScrollHubCue").textContent = S("scrollHubCue");
-  $("#lblBackHome").textContent = S("backHome");
-  $("#lblActivitiesTitle").textContent = S("activitiesTitle");
-  $("#lblActivitiesBadge").textContent = S("activitiesBadge");
-  $("#lblNewsTitle").textContent = S("newsTitle");
-  $("#lblNewsBadge").textContent = S("newsBadge");
-  $("#lblTrophiesProjectTitle").textContent = S("trophiesProjectTitle");
-  $("#lblTrophiesProjectBadge").textContent = S("trophiesProjectBadge");
   $("#lblCcCurrentTag").textContent = S("ccCurrentTag");
   $("#ccBtnResume").textContent = S("ccResumeBtn");
   $("#lblCcNetworkTag").textContent = S("ccNetworkTag");
@@ -900,10 +889,6 @@ function selectTile(tileId, withSound = true) {
   }
   state.activeId = tileId;
 
-  if (state.isHubOpen && target.viewType !== "game") {
-    closeGameHub();
-  }
-
   updateAmbientGlowTheme(tileId);
   triggerContentCrossfade();
 
@@ -929,10 +914,6 @@ function renderActiveView() {
 
   $("#ccCardTitle").textContent = t(item.title);
   $("#ccCardSub").textContent = item.publisher || "PlayStation®5 System Shell";
-
-  if ($("#scrollDownCue")) {
-    $("#scrollDownCue").hidden = item.viewType !== "game" || item.id === "twitch" || item.id === "youtube" || item.id === "brawl-stars";
-  }
 
   document.body.classList.remove("view-welcome", "view-explore", "view-game", "view-twitch", "view-youtube", "view-brawl");
   document.body.classList.add(`view-${item.id === "twitch" ? "twitch" : (item.id === "youtube" ? "youtube" : (item.id === "brawl-stars" ? "brawl" : (item.viewType || "game")))}`);
@@ -1011,9 +992,6 @@ function renderActiveView() {
     setBackground(item.bg, item.fallbackBg);
     renderGameHeroView(item);
     initSpotlightAndTilt();
-    if (state.isHubOpen) {
-      renderGameHubContent(item);
-    }
   }
 
   if (particleEngine) {
@@ -1144,86 +1122,6 @@ function renderGameHeroView(item) {
 }
 
 // ============================================================
-// Level 1: Two-Tier Game Hub Navigation
-// ============================================================
-function openGameHub() {
-  const item = getActiveItem();
-  if (!item || item.viewType !== "game" || item.id === "twitch" || item.id === "youtube" || item.id === "brawl-stars" || state.isHubOpen) return;
-  state.isHubOpen = true;
-  document.body.classList.add("hub-active");
-  renderGameHubContent(item);
-  SoundEngine.whooshDown();
-}
-
-function closeGameHub() {
-  if (!state.isHubOpen) return;
-  state.isHubOpen = false;
-  document.body.classList.remove("hub-active");
-  SoundEngine.whooshUp();
-}
-
-function renderGameHubContent(item) {
-  $("#hubGameThumb").style.backgroundImage = `url('${item.thumb || PS5Icons.makeSceneArt("ps5-eco")}')`;
-  $("#hubGameTitle").textContent = t(item.title);
-  $("#hubGamePublisher").textContent = item.publisher || "PlayStation®5";
-
-  const carousel = $("#activityCarousel");
-  carousel.innerHTML = "";
-  (item.activities || []).forEach((act) => {
-    const card = document.createElement("div");
-    card.className = "activity-card-ps5";
-    card.innerHTML = `
-      <div class="act-bg" style="background-image: url('${act.thumb}')"></div>
-      <div class="act-gradient"></div>
-      <div class="act-content">
-        <span class="act-type-tag">${act.type}</span>
-        <span class="act-title">${act.title}</span>
-        <div class="act-meta">
-          <span>${act.timeEst}</span>
-          <span>${act.progress}%</span>
-        </div>
-        <div class="act-bar-wrap"><div class="act-bar-fill" style="width:${act.progress}%"></div></div>
-      </div>
-    `;
-    card.addEventListener("click", () => {
-      if (act.action) handleAction(act.action);
-      else if (act.link) window.open(act.link, "_blank", "noopener");
-    });
-    carousel.appendChild(card);
-  });
-
-  const newsGrid = $("#hubNewsFeed");
-  newsGrid.innerHTML = "";
-  (item.news || []).forEach((n) => {
-    const el = document.createElement("article");
-    el.className = "news-card-ps5";
-    el.innerHTML = `
-      <span class="news-date">${n.date}</span>
-      <h4 class="news-title">${n.title}</h4>
-      <p class="news-desc">${n.desc}</p>
-    `;
-    newsGrid.appendChild(el);
-  });
-
-  const tr = item.trophies || { platinum: 1, gold: 4, silver: 12, bronze: 24 };
-  const tiers = [
-    { label: state.lang === "ru" ? "Платина" : "Platinum", count: tr.platinum, color: "#38bdf8" },
-    { label: state.lang === "ru" ? "Золото" : "Gold", count: tr.gold, color: "#eab308" },
-    { label: state.lang === "ru" ? "Серебро" : "Silver", count: tr.silver, color: "#cbd5e1" },
-    { label: state.lang === "ru" ? "Бронза" : "Bronze", count: tr.bronze, color: "#ea580c" }
-  ];
-  const trophiesRow = $("#hubTrophies");
-  trophiesRow.innerHTML = "";
-  tiers.forEach((tier) => {
-    const badge = document.createElement("div");
-    badge.className = "hub-trophy-badge";
-    badge.style.color = tier.color;
-    badge.innerHTML = `${PS5Icons.trophy}<span>${tier.label}: ${tier.count}</span>`;
-    trophiesRow.appendChild(badge);
-  });
-}
-
-// ============================================================
 // Tabs Switching (Games | Media)
 // ============================================================
 function switchCategory(cat) {
@@ -1239,7 +1137,6 @@ function switchCategory(cat) {
   updateAmbientGlowTheme(state.activeId);
   triggerContentCrossfade();
 
-  if (state.isHubOpen) closeGameHub();
   SoundEngine.changePanel();
   renderRibbon(true);
   renderActiveView();
@@ -3868,7 +3765,6 @@ function handleKeydown(e) {
     if (searchOpen) return closeSearch();
     if (settingsOpen) return closeSettings();
     if (state.isControlCenterOpen) return closeControlCenter();
-    if (state.isHubOpen) return closeGameHub();
     return selectTile("welcome", true);
   }
 
@@ -3931,59 +3827,47 @@ function handleKeydown(e) {
 
   if (e.key === "ArrowRight") {
     e.preventDefault();
-    if (!state.isHubOpen) {
-      const nextId = list[(idx + 1) % list.length].id;
-      selectTile(nextId, true);
-      const nextTile = document.querySelector(`.ps5-tile[data-tile-id="${nextId}"]`);
-      if (nextTile) nextTile.focus({ preventScroll: true });
-    }
+    const nextId = list[(idx + 1) % list.length].id;
+    selectTile(nextId, true);
+    const nextTile = document.querySelector(`.ps5-tile[data-tile-id="${nextId}"]`);
+    if (nextTile) nextTile.focus({ preventScroll: true });
   } else if (e.key === "ArrowLeft") {
     e.preventDefault();
-    if (!state.isHubOpen) {
-      const prevId = list[(idx - 1 + list.length) % list.length].id;
-      selectTile(prevId, true);
-      const prevTile = document.querySelector(`.ps5-tile[data-tile-id="${prevId}"]`);
-      if (prevTile) prevTile.focus({ preventScroll: true });
-    }
+    const prevId = list[(idx - 1 + list.length) % list.length].id;
+    selectTile(prevId, true);
+    const prevTile = document.querySelector(`.ps5-tile[data-tile-id="${prevId}"]`);
+    if (prevTile) prevTile.focus({ preventScroll: true });
   } else if (e.key === "ArrowUp") {
     e.preventDefault();
-    if (state.isHubOpen) {
-      closeGameHub();
-    } else {
-      const active = getActiveItem();
-      if (active?.id === "brawl-stars") {
-        const brawlEl = document.getElementById("ps5BrawlStarsView");
-        if (brawlEl && brawlEl.scrollTop > 10) {
-          brawlEl.scrollBy({ top: -160, behavior: "smooth" });
-          return;
-        }
+    const active = getActiveItem();
+    if (active?.id === "brawl-stars") {
+      const brawlEl = document.getElementById("ps5BrawlStarsView");
+      if (brawlEl && brawlEl.scrollTop > 10) {
+        brawlEl.scrollBy({ top: -160, behavior: "smooth" });
+        return;
       }
-      const tabTarget = state.category === "games" ? $("#tabGames") : $("#tabMedia");
-      if (tabTarget) {
-        tabTarget.focus();
-        SoundEngine.navigate();
-      }
+    }
+    const tabTarget = state.category === "games" ? $("#tabGames") : $("#tabMedia");
+    if (tabTarget) {
+      tabTarget.focus();
+      SoundEngine.navigate();
     }
   } else if (e.key === "ArrowDown") {
     e.preventDefault();
-    if (!state.isHubOpen) {
-      const active = getActiveItem();
-      if (active?.id === "twitch" || active?.id === "youtube") return;
-      if (active?.id === "brawl-stars") {
-        const brawlEl = document.getElementById("ps5BrawlStarsView");
-        if (brawlEl) {
-          brawlEl.scrollBy({ top: 160, behavior: "smooth" });
-        }
-        return;
+    const active = getActiveItem();
+    if (active?.id === "twitch" || active?.id === "youtube") return;
+    if (active?.id === "brawl-stars") {
+      const brawlEl = document.getElementById("ps5BrawlStarsView");
+      if (brawlEl) {
+        brawlEl.scrollBy({ top: 160, behavior: "smooth" });
       }
-      if (active?.viewType === "game") {
-        openGameHub();
-      } else {
-        const firstWidget = $("#widgetFriends") || $(".ps5-widget");
-        if (firstWidget) {
-          firstWidget.focus();
-          SoundEngine.navigate();
-        }
+      return;
+    }
+    if (active?.viewType === "welcome") {
+      const firstWidget = $("#widgetFriends") || $(".ps5-widget");
+      if (firstWidget) {
+        firstWidget.focus();
+        SoundEngine.navigate();
       }
     }
   } else if (e.key === "Enter" || e.key === "x" || e.key === "X") {
@@ -3994,8 +3878,6 @@ function handleKeydown(e) {
         handleAction("modal:library");
       } else if (active.btnAction) {
         handleAction(active.btnAction);
-      } else if (active.viewType === "game" && active.id !== "twitch") {
-        openGameHub();
       }
     }
   }
@@ -5044,11 +4926,10 @@ function init() {
     else if (act === "search") openSearch();
     else if (act === "select") {
       const active = getActiveItem();
-      if (active?.viewType === "game") openGameHub();
+      if (active?.id === "library") handleAction("modal:library");
       else if (active?.btnAction) handleAction(active.btnAction);
     } else if (act === "back") {
       if (state.isControlCenterOpen) closeControlCenter();
-      else if (state.isHubOpen) closeGameHub();
       else closeModal();
     } else if (act === "tab") {
       switchCategory(state.category === "games" ? "media" : "games");
@@ -5134,8 +5015,6 @@ function init() {
 
   // Game Hero / Hub Interactions
   $("#heroTrophySummary").addEventListener("click", () => openPSNModal());
-  $("#scrollDownCue").addEventListener("click", openGameHub);
-  $("#scrollUpCue").addEventListener("click", closeGameHub);
   $("#btnOptionsMenu").addEventListener("click", (e) => {
     e.stopPropagation();
     toggleContextMenu();
@@ -5188,17 +5067,6 @@ function init() {
   });
 
   window.addEventListener("keydown", handleKeydown);
-  window.addEventListener(
-    "wheel",
-    (e) => {
-      if (state.isControlCenterOpen || $("#searchOverlay").classList.contains("active") || $("#settingsOverlay").classList.contains("active") || $("#modalOverlay").classList.contains("active")) return;
-      const active = getActiveItem();
-      if (active?.id === "twitch" || active?.id === "youtube" || active?.id === "brawl-stars" || active?.viewType !== "game") return;
-      if (e.deltaY > 36 && !state.isHubOpen) openGameHub();
-      else if (e.deltaY < -36 && state.isHubOpen && $("#stageGameHub").scrollTop <= 0) closeGameHub();
-    },
-    { passive: true }
-  );
 
   initSpotlightCards();
   initDynamicTopbar();
@@ -5300,8 +5168,6 @@ function init() {
   window.closeLibraryModal = closeLibraryModal;
   window.openAddFriendModal = openAddFriendModal;
   window.closeAddFriendModal = closeAddFriendModal;
-  window.openGameHub = openGameHub;
-  window.closeGameHub = closeGameHub;
   window.youtubeService = youtubeService;
   window.twitchService = twitchService;
   window.brawlService = brawlService;

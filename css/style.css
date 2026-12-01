@@ -125,11 +125,6 @@ button:active,
   transform: scale(1);
 }
 
-body.hub-active .ps5-bg-art.is-visible {
-  filter: blur(26px) brightness(0.42);
-  transform: scale(1.06);
-}
-
 .ps5-particles {
   position: absolute;
   inset: 0;
@@ -171,12 +166,6 @@ body.hub-active .ps5-bg-art.is-visible {
   justify-content: flex-start;
   transition: transform 0.45s var(--ps5-ease), opacity 0.35s ease;
   will-change: transform, opacity;
-}
-
-body.hub-active .ps5-screen {
-  transform: translateY(-100vh);
-  opacity: 0;
-  pointer-events: none;
 }
 
 /* ==========================================================================
@@ -2143,7 +2132,7 @@ body.hub-active .ps5-screen {
   transition: width 0.35s var(--ps5-ease);
 }
 
-/* Bottom Controller Hints & Scroll Cue */
+/* Bottom Controller Hints */
 .ps5-bottom-bar {
   display: flex;
   align-items: center;
@@ -2151,20 +2140,6 @@ body.hub-active .ps5-screen {
   gap: 16px;
   padding-top: 8px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.ps5-scroll-cue {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12.5px;
-  color: var(--ps5-text-muted);
-  cursor: pointer;
-  transition: color 0.18s ease;
-}
-
-.ps5-scroll-cue:hover {
-  color: #ffffff;
 }
 
 .ps5-controller-hints {
@@ -2195,227 +2170,6 @@ body.hub-active .ps5-screen {
   font-size: 10.5px;
   font-weight: 600;
   color: #ffffff;
-}
-
-/* ==========================================================================
-   5. LEVEL 1 — GAME HUB VIEW
-   ========================================================================== */
-.stage-game-hub {
-  position: absolute;
-  top: 100vh;
-  left: 0;
-  right: 0;
-  height: 86vh;
-  padding: 36px 4.7vw 64px;
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-  overflow-y: auto;
-  opacity: 0;
-  pointer-events: none;
-  transition: transform 0.45s var(--ps5-ease), opacity 0.35s ease;
-  will-change: transform, opacity;
-  content-visibility: auto;
-  contain-intrinsic-size: 800px;
-}
-
-body.hub-active .stage-game-hub {
-  transform: translateY(-86vh);
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.hub-nav-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-bottom: 18px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.hub-game-identity {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.hub-game-thumb {
-  width: 54px;
-  height: 54px;
-  border-radius: 11px;
-  background-size: cover;
-  background-position: center;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-}
-
-.hub-game-title {
-  font-size: 22px;
-  font-weight: 400;
-  letter-spacing: -0.015em;
-}
-
-.hub-game-publisher {
-  font-size: 13px;
-  color: var(--ps5-text-muted);
-}
-
-.hub-block {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.hub-block-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.hub-block-title {
-  font-size: 18px;
-  font-weight: 500;
-}
-
-.hub-block-badge {
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--ps5-text-muted);
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.activity-carousel {
-  display: flex;
-  gap: 16px;
-  overflow-x: auto;
-  padding-bottom: 10px;
-}
-
-.activity-card-ps5 {
-  flex: 0 0 320px;
-  width: 320px;
-  height: 180px;
-  border-radius: 13px;
-  position: relative;
-  overflow: hidden;
-  cursor: pointer;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  padding: 16px;
-  transition: transform 0.22s var(--ps5-ease), border-color 0.2s ease;
-}
-
-.activity-card-ps5:hover {
-  transform: translateY(-4px);
-  border-color: rgba(255, 255, 255, 0.85);
-}
-
-.act-bg {
-  position: absolute;
-  inset: 0;
-  background-size: cover;
-  background-position: center;
-}
-
-.act-gradient {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, rgba(6, 8, 17, 0.94) 15%, rgba(6, 8, 17, 0.3) 65%, transparent 100%);
-}
-
-.act-content {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.act-type-tag {
-  font-size: 11px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.72);
-}
-
-.act-title {
-  font-size: 15px;
-  font-weight: 600;
-  color: #ffffff;
-}
-
-.act-meta {
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-  color: var(--ps5-text-muted);
-  margin-top: 2px;
-}
-
-.act-bar-wrap {
-  height: 3px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.2);
-  overflow: hidden;
-  margin-top: 4px;
-}
-
-.act-bar-fill {
-  height: 100%;
-  background: #ffffff;
-  border-radius: 999px;
-}
-
-.news-feed-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 14px;
-}
-
-.news-card-ps5 {
-  background: var(--ps5-card-bg-glass);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 13px;
-  padding: 16px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.news-date {
-  font-size: 11.5px;
-  color: var(--ps5-text-muted);
-}
-
-.news-title {
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.news-desc {
-  font-size: 13px;
-  color: var(--ps5-text-muted);
-  line-height: 1.45;
-}
-
-.hub-trophies-row {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.hub-trophy-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  border-radius: 12px;
-  background: var(--ps5-card-bg-glass);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  font-size: 13.5px;
-  font-weight: 500;
 }
 
 /* ==========================================================================
@@ -13973,7 +13727,7 @@ body.view-youtube .ps5-bg-vignette {
   transition-duration: 85ms !important;
 }
 
-/* 4. Bottom Bar & Scroll Cue alignment — prevent multi-line squish at desktop */
+/* 4. Bottom Bar alignment — prevent multi-line squish at desktop */
 .ps5-bottom-bar {
   gap: 16px;
 }
@@ -13985,12 +13739,6 @@ body.view-youtube .ps5-bg-vignette {
   justify-content: flex-start !important;
   gap: 18px;
   flex-wrap: wrap;
-}
-
-.ps5-bottom-bar .ps5-scroll-cue {
-  flex-shrink: 0;
-  white-space: nowrap;
-  margin-left: auto;
 }
 
 /* 5. YouTube & Brawl Control Bars — zero clipping or vertical wrapping at desktop */
@@ -14219,10 +13967,6 @@ body.view-youtube .ps5-bg-vignette {
     flex-direction: column !important;
     align-items: flex-start !important;
     gap: 10px !important;
-  }
-
-  .ps5-bottom-bar .ps5-scroll-cue {
-    margin-left: 0;
   }
 }
 
@@ -16279,8 +16023,7 @@ body.view-youtube .ps5-bg-vignette {
 
 .tc-trophy-thumb,
 .tc-game-hero-thumb,
-.ps5-wfg-thumb,
-.hub-game-thumb {
+.ps5-wfg-thumb {
   border: 1px solid rgba(255, 255, 255, 0.32);
   box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.55), 0 8px 20px rgba(0, 0, 0, 0.55);
 }
