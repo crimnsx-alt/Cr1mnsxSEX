@@ -16,16 +16,16 @@ import {
   controlCenterItems,
   searchCatalog,
   defaultProfileTelemetry
-} from "./data.js?v=20261201_owner_lock";
+} from "./data.js?v=20261201_psn_auto";
 import { FriendsService, PRESET_AVATARS, escapeHtml } from "./friends-service.js";
-import { psnService } from "./psn-service.js?v=20261201_owner_lock";
+import { psnService } from "./psn-service.js?v=20261201_psn_auto";
 import { SoundEngine } from "./sound.js";
 import { PS5Icons } from "./icons.js";
 import { PS5ParticleEngine } from "./particles.js?v=20261126_eco_m1";
 import { twitchService } from "./twitch-service.js?v=20261125_fast_v2";
 import { youtubeService } from "./youtube-service.js?v=20261125_fast_v2";
-import { brawlService } from "./brawl-service.js?v=20261201_owner_lock";
-import { getLiveSyncSettings, saveLiveSyncSettings } from "./live-sync-config.js";
+import { brawlService } from "./brawl-service.js?v=20261201_psn_auto";
+import { getLiveSyncSettings } from "./live-sync-config.js";
 import {
   isOwnerAuthorized,
   verifyOwnerSecret,
@@ -2598,74 +2598,39 @@ function submitPsnJsonImport() {
 
 function openPsnSyncDetailsModal() {
   const isRu = state.lang === "ru";
-  const isOwner = isOwnerAuthorized();
   const { profile, summary, games } = psnService.getData();
   const stats = summary || psnService.getAggregatedSummary();
   const liveCfg = getLiveSyncSettings();
   const onlineId = stats.onlineId || profile?.onlineId || "Cr1mnsx";
-  const psnIdValue = liveCfg.psnOnlineId || stats.psnOnlineId || "";
-  const psnLookupId = psnIdValue || onlineId;
+  const psnLookupId = liveCfg.psnOnlineId || stats.psnOnlineId || onlineId;
   const total = stats.totalTrophies || 0;
   const levelText = stats.psnLinked && stats.trophyLevel
     ? `Level ${stats.trophyLevel}`
-    : (isRu ? `Brawl ${stats.brawlEarnedCount}/${stats.brawlTotalCount}` : `Brawl ${stats.brawlEarnedCount}/${stats.brawlTotalCount}`);
+    : `Brawl ${stats.brawlEarnedCount}/${stats.brawlTotalCount}`;
+  const allCaptures = psnService.getCaptures?.("all") || [];
+  const capMeta = psnService.capturesMeta || {};
+  const capTimeText = capMeta.lastSyncAt
+    ? formatCaptureDate(capMeta.lastSyncAt)
+    : (isRu ? "ожидание токена PSN" : "awaiting PSN token");
 
-  const ownerControlsHtml = isOwner ? `
-      <div style="padding:14px 16px; background:rgba(255,255,255,0.03); border:1px solid rgba(34,197,94,0.3); border-radius:14px; display:flex; flex-direction:column; gap:10px;">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-          <span style="font-weight:700; font-size:13.5px; color:#ffffff;">
-            ${isRu ? "Управление владельца (PSN & Live Proxy)" : "Owner Controls (PSN & Live Proxy)"}
-          </span>
-          <button type="button" id="btnLockSyncOwner" style="padding:4px 10px; border-radius:8px; background:rgba(255,255,255,0.08); color:#e2e8f0; border:1px solid rgba(255,255,255,0.16); font-size:11.5px; font-weight:600; cursor:pointer;">
-            ${isRu ? "Заблокировать" : "Lock"}
-          </button>
-        </div>
-        <div style="display:grid; grid-template-columns:1fr; gap:8px;">
-          <label style="font-size:12px; color:rgba(255,255,255,0.7); display:flex; flex-direction:column; gap:4px;">
-            <span>${isRu ? "Ваш PSN Online ID (никнейм PlayStation):" : "Your PSN Online ID:"}</span>
-            <input id="inputLivePsnId" type="text" value="${escapeHtml(psnIdValue)}" placeholder="Cr1mnsx" style="width:100%; padding:8px 12px; border-radius:8px; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.16); color:#fff; font-size:13px;" />
-          </label>
-          <label style="font-size:12px; color:rgba(255,255,255,0.7); display:flex; flex-direction:column; gap:4px;">
-            <span>${isRu ? "Live Proxy URL (Cloudflare Worker):" : "Live Proxy URL (Cloudflare Worker):"}</span>
-            <input id="inputLiveBrawlProxy" type="url" value="${escapeHtml(liveCfg.brawlProxyUrl || '')}" placeholder="https://cr1mnsx-live.<your-subdomain>.workers.dev" style="width:100%; padding:8px 12px; border-radius:8px; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.16); color:#fff; font-size:13px;" />
-          </label>
-        </div>
-        <div style="display:flex; align-items:center; justify-content:flex-end; gap:8px; margin-top:2px;">
-          <button type="button" id="btnSaveLiveSyncCfg" style="padding:7px 14px; border-radius:8px; background:#0070d1; color:#fff; border:none; font-size:12.5px; font-weight:700; cursor:pointer;">
-            ${isRu ? "Сохранить настройки Live" : "Save Live Config"}
-          </button>
-        </div>
+  const statusCardHtml = `
+    <div style="padding:14px 16px; background:rgba(255,255,255,0.03); border:1px solid rgba(56,189,248,0.22); border-radius:14px; display:flex; flex-direction:column; gap:8px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+        <span style="font-weight:700; font-size:13.5px; color:#ffffff;">
+          ${isRu ? "Автосинхронизация PSN & Скриншотов" : "PSN & Captures Auto-Sync"}
+        </span>
+        <span style="font-size:12px; font-weight:600; color:${allCaptures.length > 0 ? '#4ade80' : '#38bdf8'};">
+          ${allCaptures.length > 0
+            ? (isRu ? `Загружено снимков: ${allCaptures.length}` : `${allCaptures.length} captures loaded`)
+            : (isRu ? "Только чтение (защищено)" : "Read-only (protected)")}
+        </span>
       </div>
-
-      <div style="padding:14px 16px; background:rgba(0,112,209,0.08); border:1px solid rgba(0,112,209,0.25); border-radius:14px;">
-        <div style="font-weight:700; font-size:13px; color:#38bdf8; margin-bottom:5px;">
-          ${isRu ? "Автоматическое обновление профиля 24/7" : "Automatic 24/7 profile updates"}
-        </div>
-        <div style="font-size:12px; color:rgba(255,255,255,0.72); line-height:1.5;">
-          ${isRu
-            ? "1. В GitHub → Settings → Secrets → Actions добавьте <code>BRAWL_API_TOKEN</code> и <code>PSN_NPSSO</code>.<br>2. Cloudflare Worker из <code>scripts/cloudflare-live-proxy.js</code> принимает запросы только с вашего домена GitHub Pages."
-            : "1. Configure <code>BRAWL_API_TOKEN</code> and <code>PSN_NPSSO</code> in GitHub Secrets.<br>2. Worker in <code>scripts/cloudflare-live-proxy.js</code> restricts CORS strictly to your GitHub Pages origin."
-          }
-        </div>
+      <div style="font-size:12px; color:rgba(255,255,255,0.68); line-height:1.5;">
+        ${isRu
+          ? `Профиль <strong>${escapeHtml(psnLookupId)}</strong> и ссылки синхронизации зафиксированы в системе и защищены от изменений посетителями. Последняя проверка галереи: ${escapeHtml(capTimeText)}.`
+          : `Profile <strong>${escapeHtml(psnLookupId)}</strong> and sync endpoints are fixed and protected against visitor edits. Last gallery check: ${escapeHtml(capTimeText)}.`}
       </div>
-  ` : `
-      <div style="padding:14px 16px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.1); border-radius:14px; display:flex; flex-direction:column; gap:10px;">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
-          <div>
-            <div style="font-weight:700; font-size:13.5px; color:#ffffff;">
-              ${isRu ? "🔒 Доступ владельца" : "🔒 Owner Access"}
-            </div>
-            <div style="font-size:12px; color:rgba(255,255,255,0.58); margin-top:2px;">
-              ${isRu ? "Изменение ссылок, ID и настроек синхронизации заблокировано для посетителей." : "Profile links and proxy settings are locked for visitors."}
-            </div>
-          </div>
-        </div>
-        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <input id="inputSyncOwnerPin" type="password" maxlength="64" autocomplete="off" placeholder="${isRu ? 'Код владельца...' : 'Owner code...'}" style="flex:1 1 200px; padding:8px 12px; border-radius:8px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.16); color:#fff; font-size:13px;" />
-          <button type="button" id="btnUnlockSyncOwner" class="ps5-btn-sec ps5-btn-sec--sm">${isRu ? "Войти" : "Unlock"}</button>
-        </div>
-        <div id="syncOwnerErr" style="font-size:12px; color:#f87171; display:none;"></div>
-      </div>
+    </div>
   `;
 
   const html = `
@@ -2702,19 +2667,14 @@ function openPsnSyncDetailsModal() {
         </div>
       </div>
 
-      ${ownerControlsHtml}
+      ${statusCardHtml}
     </div>
   `;
 
   const modalActions = [
-    { text: isRu ? "Обновить всё сейчас" : "Sync All Now", primary: true, action: "act:psn_sync_now" }
+    { text: isRu ? "Обновить всё сейчас" : "Sync All Now", primary: true, action: "act:psn_sync_now" },
+    { text: isRu ? "Галерея скринов" : "Captures Gallery", primary: false, action: "modal:media-gallery" }
   ];
-  if (isOwner) {
-    modalActions.push(
-      { text: isRu ? "Импорт JSON" : "Import JSON", primary: false, action: "modal:psn_json_import" },
-      { text: isRu ? "Сбросить кэш" : "Reset Cache", primary: false, action: "act:psn_disconnect" }
-    );
-  }
 
   openModal({
     tag: "PLAYSTATION NETWORK",
@@ -2724,72 +2684,6 @@ function openPsnSyncDetailsModal() {
     isWide: true,
     actions: modalActions
   });
-
-  setTimeout(() => {
-    const unlockInput = $("#inputSyncOwnerPin");
-    const unlockBtn = $("#btnUnlockSyncOwner");
-    const errEl = $("#syncOwnerErr");
-    const doUnlock = async () => {
-      const secret = unlockInput?.value || "";
-      const ok = await verifyOwnerSecret(secret);
-      if (!ok) {
-        if (errEl) {
-          errEl.style.display = "block";
-          errEl.textContent = isRu ? "Неверный код владельца." : "Invalid owner secret.";
-        }
-        SoundEngine.errorInTextBox();
-        return;
-      }
-      SoundEngine.confirm();
-      loadSberConfig();
-      openPsnSyncDetailsModal();
-    };
-    unlockBtn?.addEventListener("click", doUnlock);
-    unlockInput?.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        doUnlock();
-      }
-    });
-
-    $("#btnLockSyncOwner")?.addEventListener("click", () => {
-      lockOwnerSession();
-      loadSberConfig();
-      SoundEngine.cancel();
-      openPsnSyncDetailsModal();
-      applyLanguageAndTelemetry();
-    });
-
-    const idInput = $("#inputLivePsnId");
-    const proxyInput = $("#inputLiveBrawlProxy");
-    const saveBtn = $("#btnSaveLiveSyncCfg");
-
-    saveBtn?.addEventListener("click", () => {
-      try {
-        const nextPsnId = (idInput?.value || "").trim();
-        const nextProxy = (proxyInput?.value || "").trim().replace(/\/+$/, "");
-        saveLiveSyncSettings({
-          psnOnlineId: nextPsnId,
-          brawlProxyUrl: nextProxy,
-          psnProxyUrl: nextProxy
-        });
-        SoundEngine.confirm();
-        showToast(
-          isRu ? "Настройки Live сохранены" : "Live Settings Saved",
-          nextPsnId ? `PSN ID: ${nextPsnId} · Проверка эфира...` : (isRu ? "Параметры прокси сохранены" : "Proxy settings saved"),
-          PS5Icons.check
-        );
-        brawlService.fetchLiveProfile(true);
-        psnService.syncNow().then(() => {
-          applyLanguageAndTelemetry();
-          if ($("#modalTrophyCollection")?.classList.contains("active")) renderTrophyCollectionModal();
-        });
-      } catch (err) {
-        SoundEngine.error();
-        showToast(isRu ? "Доступ ограничен" : "Locked", err.message, PS5Icons.warning);
-      }
-    });
-  }, 30);
 }
 
 function openTrophiesModal(gameId = "gta-vc") {
@@ -2941,18 +2835,18 @@ function openMediaGalleryModal(options = {}) {
         </div>
         <p class="ps5-mg-empty-desc">
           ${isRu
-            ? "Скриншоты с PS5 загружаются автоматически из облака PlayStation Cloud Media Gallery после активации синхронизации владельцем."
-            : "PS5 screenshots sync automatically from PlayStation Cloud Media Gallery once configured by the site owner."}
+            ? "Снимки экрана с PS5 подгружаются автоматически из PlayStation Cloud Media Gallery при активной серверной сессии PSN."
+            : "PS5 screenshots sync automatically from PlayStation Cloud Media Gallery once an active PSN session is connected."}
         </p>
-        ${isLocalHost && isOwnerAuthorized() && allCaptures.length === 0 ? `
+        ${isLocalHost && allCaptures.length === 0 ? `
           <div class="ps5-mg-local-sync">
-            <input id="inputLocalNpssoSync" type="password" placeholder="${isRu ? 'Вставьте 64-символьный PSN npsso для локальной загрузки...' : 'Paste 64-char PSN npsso to sync locally...'}" />
+            <input id="inputLocalNpssoSync" type="password" autocomplete="off" placeholder="${isRu ? 'Вставьте npsso или {&quot;npsso&quot;:&quot;...&quot;} с Sony ssocookie...' : 'Paste npsso or {&quot;npsso&quot;:&quot;...&quot;} from Sony ssocookie...'}" />
             <button type="button" id="btnLocalNpssoSync" class="ps5-btn-sec ps5-btn-sec--sm">${isRu ? "Загрузить скрины" : "Fetch Captures"}</button>
           </div>
           <div id="localNpssoSyncStatus" style="font-size:12px; color:#94a3b8;"></div>
         ` : ""}
         <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
-          <button type="button" id="btnMgOpenPsnSync" class="ps5-btn-sec ps5-btn-sec--sm">${isRu ? "Настроить PSN Sync" : "PSN Sync Settings"}</button>
+          ${isLocalHost ? `<a href="https://ca.account.sony.com/api/v1/ssocookie" target="_blank" rel="noopener" class="ps5-btn-sec ps5-btn-sec--sm" style="text-decoration:none; display:inline-flex; align-items:center;">${isRu ? "Получить Sony npsso" : "Get Sony npsso"}</a>` : ""}
           <button type="button" id="btnMgRefreshEmpty" class="ps5-btn-sec ps5-btn-sec--sm">${isRu ? "Проверить обновления" : "Check Updates"}</button>
         </div>
       </div>
@@ -3001,7 +2895,6 @@ function openMediaGalleryModal(options = {}) {
     showToast("PSN Media Gallery", isRu ? "Список снимков обновлён" : "Captures refreshed", PS5Icons.star);
   });
 
-  $("#btnMgOpenPsnSync")?.addEventListener("click", () => openPsnSyncDetailsModal());
   $("#btnMgRefreshEmpty")?.addEventListener("click", async () => {
     await psnService.loadCaptures({ silent: false });
     openMediaGalleryModal({ filter: state.mediaGalleryFilter, silentRefresh: true });
@@ -3017,6 +2910,7 @@ function openMediaGalleryModal(options = {}) {
     if (statusEl) statusEl.textContent = isRu ? "Синхронизация с Sony PSN..." : "Syncing with Sony PSN...";
     try {
       const m = await psnService.syncCapturesFromNpsso(val);
+      applyLanguageAndTelemetry();
       openMediaGalleryModal({ filter: "all", silentRefresh: true });
       showToast("PSN Media Gallery", isRu ? `Загружено снимков: ${m.totalCaptures}` : `Fetched ${m.totalCaptures} captures`, PS5Icons.check);
     } catch (err) {

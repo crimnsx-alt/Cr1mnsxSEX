@@ -2,7 +2,11 @@ import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { syncPsnCapturesWithNpsso } from './sync-psn-captures.mjs';
+import {
+  syncPsnCapturesWithNpsso,
+  syncPsnCapturesAuto
+} from './sync-psn-captures.mjs';
+import { readPsnSession } from './psn-oauth.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -175,10 +179,13 @@ const server = http.createServer((req, res) => {
     }
 
     const envNpsso = process.env.PSN_NPSSO?.trim();
-    if (envNpsso && Date.now() - lastAutoCaptureSyncAt > 60000) {
+    const envRefresh = process.env.PSN_REFRESH_TOKEN?.trim();
+    const localSession = readPsnSession();
+    const hasPsnCreds = Boolean(envNpsso || envRefresh || localSession?.refreshToken || localSession?.npsso);
+    if (hasPsnCreds && Date.now() - lastAutoCaptureSyncAt > 60000) {
       lastAutoCaptureSyncAt = Date.now();
       if (!autoCaptureSyncPromise) {
-        autoCaptureSyncPromise = syncPsnCapturesWithNpsso(envNpsso)
+        autoCaptureSyncPromise = syncPsnCapturesAuto()
           .catch(() => null)
           .finally(() => { autoCaptureSyncPromise = null; });
       }

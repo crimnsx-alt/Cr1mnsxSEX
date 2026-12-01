@@ -9,7 +9,8 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import {
-  exchangeNpssoForAccessToken,
+  resolvePsnTokens,
+  extractNpssoFromInput,
   getAccountIdFromToken,
   buildPsnHeaders
 } from './psn-oauth.mjs';
@@ -29,11 +30,25 @@ function sanitizeFileId(rawId) {
     .slice(0, 96);
 }
 
-function inferImageExtension(contentType = '', url = '') {
+function inferImageExtension(contentType = '', url = '', buf = null) {
+  if (buf && buf.length >= 4) {
+    if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'png';
+    if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpg';
+    if (buf[0] === 0x52 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x46) return 'webp';
+  }
   const ct = String(contentType).toLowerCase();
   if (ct.includes('png') || /\.png(\?|$)/i.test(url)) return 'png';
   if (ct.includes('webp') || /\.webp(\?|$)/i.test(url)) return 'webp';
   return 'jpg';
+}
+
+function hasImageMagicBytes(buf) {
+  if (!buf || buf.length < 4) return false;
+  return (
+    (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) || // JPEG
+    (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) || // PNG
+    (buf[0] === 0x52 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x46) // RIFF/WEBP
+  );
 }
 
 function readExistingCaptures() {
@@ -106,11 +121,11 @@ async function downloadCaptureImage(imageUrl, captureId) {
     clearTimeout(timer);
     if (!res.ok) return null;
     const ct = res.headers.get('content-type') || '';
-    if (ct && !ct.toLowerCase().includes('image')) return null;
-
-    const ext = inferImageExtension(ct, imageUrl);
     const buf = Buffer.from(await res.arrayBuffer());
     if (buf.length === 0) return null;
+    if (ct && !ct.toLowerCase().includes('image') && !hasImageMagicBytes(buf)) return null;
+
+    const ext = inferImageExtension(ct, imageUrl, buf);
 
     const relPath = `assets/psn/captures/${safeId}.${ext}`;
     fs.writeFileSync(path.join(ROOT_DIR, relPath), buf);
@@ -169,7 +184,10 @@ export async function syncPsnCapturesWithToken(accessToken, { onlineId } = {}) {
 
     let inlineImageUrl =
       raw.screenshotUrl ||
+      raw.thumbnailUrl ||
       raw.tokenizedUrls?.screenshotUrl ||
+      raw.tokenizedUrls?.thumbnailUrl ||
+      raw.tokenizedUrls?.streamingPreviewImage ||
       raw.streamingPreviewImage ||
       (!isVideo ? raw.downloadUrl || raw.url : '') ||
       '';
@@ -242,21 +260,30 @@ export async function syncPsnCapturesWithToken(accessToken, { onlineId } = {}) {
 }
 
 export async function syncPsnCapturesWithNpsso(npsso, options = {}) {
-  const accessToken = await exchangeNpssoForAccessToken(npsso);
+  const cleanNpsso = extractNpssoFromInput(npsso);
+  const { accessToken } = await resolvePsnTokens({ npsso: cleanNpsso, saveSession: true });
+  return syncPsnCapturesWithToken(accessToken, options);
+}
+
+export async function syncPsnCapturesAuto(options = {}) {
+  const { accessToken } = await resolvePsnTokens({ saveSession: true });
   return syncPsnCapturesWithToken(accessToken, options);
 }
 
 async function main() {
-  const npsso = process.env.PSN_NPSSO?.trim();
-  if (!npsso) {
-    console.log('[NOTICE] PSN_NPSSO environment variable is not set; skipping Cloud Media Gallery fetch.');
-    ensureEmptyCapturesManifest();
-    return;
-  }
+  const argToken = extractNpssoFromInput(process.argv[2] || '');
+  const npsso = argToken || process.env.PSN_NPSSO?.trim() || '';
+  const refreshToken = process.env.PSN_REFRESH_TOKEN?.trim() || '';
 
   try {
-    await syncPsnCapturesWithNpsso(npsso);
+    const bundle = await resolvePsnTokens({ npsso, refreshToken, saveSession: true });
+    await syncPsnCapturesWithToken(bundle.accessToken);
   } catch (err) {
+    if (!npsso && !refreshToken && /missing|Нет активного PSN токена/i.test(err.message)) {
+      console.log('[NOTICE] PSN_NPSSO / PSN_REFRESH_TOKEN not set and no active .psn-session.json found; skipping Cloud Media Gallery fetch.');
+      ensureEmptyCapturesManifest();
+      return;
+    }
     console.error('CAPTURE SYNC ERROR:', err.message);
     process.exit(1);
   }

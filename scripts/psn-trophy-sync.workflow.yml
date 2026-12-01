@@ -29,9 +29,10 @@ jobs:
           BRAWL_TAG: '2RGUQJQ0R'
         run: node scripts/sync-brawl-profile.mjs
 
-      - name: Sync PlayStation Network Trophies
+      - name: Sync PlayStation Network Trophies & Cloud Captures
         env:
           PSN_NPSSO: ${{ secrets.PSN_NPSSO }}
+          PSN_REFRESH_TOKEN: ${{ secrets.PSN_REFRESH_TOKEN }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: node scripts/sync-psn-trophies.mjs

@@ -4,12 +4,13 @@
  *
  * Deploy via Cloudflare Dashboard / Wrangler (`npx wrangler deploy scripts/cloudflare-live-proxy.js`):
  *   Required Cloudflare Worker Secrets:
- *     - BRAWL_API_TOKEN : Official Supercell Brawl Stars Developer API Bearer token
- *     - PSN_NPSSO       : (Optional) 64-char Sony NPSSO token for PlayStation trophies
+ *     - BRAWL_API_TOKEN   : Official Supercell Brawl Stars Developer API Bearer token
+ *     - PSN_REFRESH_TOKEN : (Recommended, ~60d TTL) Sony OAuth refresh_token
+ *     - PSN_NPSSO         : (Optional) 64-char Sony NPSSO token for PlayStation trophies/captures
  *   Optional Env Vars:
- *     - BRAWL_TAG       : Default "2RGUQJQ0R"
- *     - ALLOWED_ORIGIN  : Comma-separated allowed origins (defaults to "https://crimnsx-alt.github.io,http://127.0.0.1:8080,http://localhost:8080")
- *     - OWNER_ACCESS_KEY: Optional secret key required for /admin/verify and custom tag lookups
+ *     - BRAWL_TAG         : Default "2RGUQJQ0R"
+ *     - ALLOWED_ORIGIN    : Comma-separated allowed origins (defaults to "https://crimnsx-alt.github.io,http://127.0.0.1:8080,http://localhost:8080")
+ *     - OWNER_ACCESS_KEY  : Optional secret key required for /admin/verify and custom tag lookups
  *
  * Supported Endpoints:
  *   GET /api/brawl/player?tag=2RGUQJQ0R   -> Official player + battlelog JSON
@@ -20,8 +21,45 @@
  */
 
 const SONY_AUTH_HEADER = "Basic MDk1MTUxNTktNzIzNy00MzcwLTliNDAtMzgwNmU2N2MwODkxOnVjUGprYTV0bnRCMktxc1A=";
+let cachedAccessToken = null;
+let cachedTokenExpiresAt = 0;
 
-async function exchangePsnToken(npsso) {
+async function resolveWorkerPsnToken(env) {
+  if (cachedAccessToken && Date.now() < cachedTokenExpiresAt) {
+    return cachedAccessToken;
+  }
+
+  const refreshTok = env.PSN_REFRESH_TOKEN?.trim();
+  if (refreshTok) {
+    const refreshParams = new URLSearchParams({
+      refresh_token: refreshTok,
+      grant_type: "refresh_token",
+      scope: "psn:mobile.v2.core psn:clientapp",
+      token_format: "jwt"
+    });
+    const rRes = await fetch("https://ca.account.sony.com/api/authz/v3/oauth/token", {
+      method: "POST",
+      headers: {
+        Authorization: SONY_AUTH_HEADER,
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      body: refreshParams.toString()
+    });
+    if (rRes.ok) {
+      const rData = await rRes.json();
+      if (rData.access_token) {
+        cachedAccessToken = rData.access_token;
+        cachedTokenExpiresAt = Date.now() + Math.max(60, Number(rData.expires_in || 3600) - 120) * 1000;
+        return cachedAccessToken;
+      }
+    }
+  }
+
+  const npsso = env.PSN_NPSSO?.trim();
+  if (!npsso) {
+    throw new Error("Neither PSN_REFRESH_TOKEN nor PSN_NPSSO secret is configured");
+  }
+
   const authUrl = new URL("https://ca.account.sony.com/api/authz/v3/oauth/authorize");
   authUrl.searchParams.set("access_type", "offline");
   authUrl.searchParams.set("client_id", "09515159-7237-4370-9b40-3806e67c0891");
@@ -55,7 +93,9 @@ async function exchangePsnToken(npsso) {
   });
   if (!tokRes.ok) throw new Error(`Sony token exchange failed (${tokRes.status})`);
   const tokData = await tokRes.json();
-  return tokData.access_token;
+  cachedAccessToken = tokData.access_token;
+  cachedTokenExpiresAt = Date.now() + Math.max(60, Number(tokData.expires_in || 3600) - 120) * 1000;
+  return cachedAccessToken;
 }
 
 const DEFAULT_ALLOWED_ORIGINS = [
@@ -103,17 +143,20 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders });
     }
 
+    const url = new URL(request.url);
+    const isAssetImgRequest =
+      (url.pathname === "/psn/capture-asset" || url.pathname === "/api/psn/capture-asset") &&
+      request.headers.get("Sec-Fetch-Dest") === "image";
+
     // Reject unknown third-party sites and unauthenticated direct scraping unless owner key is provided
     if (!hasValidOwnerKey) {
       if (reqOrigin && !isOriginAllowed) {
         return Response.json({ error: "Forbidden origin" }, { status: 403, headers: corsHeaders });
       }
-      if (!reqOrigin && !isRefererAllowed && env.ALLOW_DIRECT_ACCESS !== "true") {
+      if (!reqOrigin && !isRefererAllowed && !isAssetImgRequest && env.ALLOW_DIRECT_ACCESS !== "true") {
         return Response.json({ error: "Access restricted to owner origin" }, { status: 403, headers: corsHeaders });
       }
     }
-
-    const url = new URL(request.url);
 
     // Owner server-side verification endpoint
     if (url.pathname === "/admin/verify" && request.method === "POST") {
@@ -171,11 +214,11 @@ export default {
 
     // 2. Live PlayStation Network Trophies
     if (url.pathname === "/psn/profile" || url.pathname === "/api/psn/profile") {
-      if (!env.PSN_NPSSO) {
-        return Response.json({ unlinked: true, error: "PSN_NPSSO secret is not configured" }, { status: 200, headers: corsHeaders });
+      if (!env.PSN_NPSSO && !env.PSN_REFRESH_TOKEN) {
+        return Response.json({ unlinked: true, error: "PSN credentials are not configured" }, { status: 200, headers: corsHeaders });
       }
       try {
-        const accessToken = await exchangePsnToken(env.PSN_NPSSO.trim());
+        const accessToken = await resolveWorkerPsnToken(env);
         const psnHeaders = {
           Authorization: `Bearer ${accessToken}`,
           "Accept-Language": "ru-RU, ru;q=0.9, en-US;q=0.8",
@@ -250,11 +293,11 @@ export default {
 
     // 3. Live PSN Cloud Media Gallery Captures (Screenshots & Video Previews)
     if (url.pathname === "/psn/captures" || url.pathname === "/api/psn/captures") {
-      if (!env.PSN_NPSSO) {
-        return Response.json({ unlinked: true, totalCaptures: 0, captures: [], error: "PSN_NPSSO secret is not configured" }, { status: 200, headers: corsHeaders });
+      if (!env.PSN_NPSSO && !env.PSN_REFRESH_TOKEN) {
+        return Response.json({ unlinked: true, totalCaptures: 0, captures: [], error: "PSN credentials are not configured" }, { status: 200, headers: corsHeaders });
       }
       try {
-        const accessToken = await exchangePsnToken(env.PSN_NPSSO.trim());
+        const accessToken = await resolveWorkerPsnToken(env);
         const psnHeaders = {
           Authorization: `Bearer ${accessToken}`,
           "Accept-Language": "ru-RU, ru;q=0.9, en-US;q=0.8",
@@ -317,11 +360,11 @@ export default {
 
     // 4. Signed PSN Capture Asset Relay
     if (url.pathname === "/psn/capture-asset" || url.pathname === "/api/psn/capture-asset") {
-      if (!env.PSN_NPSSO) return new Response("PSN_NPSSO not set", { status: 503, headers: corsHeaders });
+      if (!env.PSN_NPSSO && !env.PSN_REFRESH_TOKEN) return new Response("PSN credentials not set", { status: 503, headers: corsHeaders });
       const id = url.searchParams.get("id")?.trim();
       if (!id || !/^[a-zA-Z0-9._:-]+$/.test(id)) return new Response("Invalid id", { status: 400, headers: corsHeaders });
       try {
-        const accessToken = await exchangePsnToken(env.PSN_NPSSO.trim());
+        const accessToken = await resolveWorkerPsnToken(env);
         const psnHeaders = {
           Authorization: `Bearer ${accessToken}`,
           "Accept-Language": "ru-RU, ru;q=0.9, en-US;q=0.8",

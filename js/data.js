@@ -525,7 +525,7 @@ export const settingsSections = [
     title: { ru: "Синхронизация PSN", en: "PlayStation Network Sync" },
     icon: PS5Icons.trophy,
     items: [
-      { label: { ru: "Синхронизация призов PSN", en: "PSN Trophy Sync" }, val: "Только владелец / Статус", action: "modal:psn_sync_details" },
+      { label: { ru: "Синхронизация PSN и скринов", en: "PSN & Captures Sync" }, val: { ru: "Статус и автосинк", en: "Status & Auto-Sync" }, action: "modal:psn_sync_details" },
       { label: { ru: "Синхронизировать сейчас", en: "Sync Now" }, val: { ru: "Обновить данные", en: "Update data" }, action: "act:psn_sync_now" },
       { label: { ru: "Коллекция призов", en: "Trophy Collection" }, val: { ru: "Открыть обзор", en: "Open Collection" }, action: "modal:trophy_collection" }
     ]

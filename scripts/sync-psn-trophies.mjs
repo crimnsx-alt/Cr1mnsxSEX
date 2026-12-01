@@ -12,8 +12,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { cachePsnIconsInDataset } from './cache-icons.mjs';
 import {
-  exchangeNpssoForCode,
-  exchangeCodeForTokens,
+  resolvePsnTokens,
+  extractNpssoFromInput,
   getAccountIdFromToken,
   buildPsnHeaders
 } from './psn-oauth.mjs';
@@ -291,36 +291,16 @@ async function syncToSupabase(payload) {
  * Main Execution
  */
 async function main() {
-  console.log('=== PlayStation Network Trophy Sync Worker ===');
-  const npsso = process.env.PSN_NPSSO?.trim();
-
-  if (!npsso) {
-    console.log('\n[NOTICE] PSN_NPSSO environment variable is not set.');
-    console.log('To synchronize real PSN trophies:');
-    console.log('1. Log into https://ca.account.sony.com/api/v1/ssocookie in your browser.');
-    console.log('2. Copy your 64-character "npsso" token.');
-    console.log('3. Set PSN_NPSSO in your environment or GitHub Secrets.\n');
-
-    if (fs.existsSync(TROPHIES_JSON_PATH)) {
-      console.log(`Current cached dataset exists at: ${TROPHIES_JSON_PATH}`);
-      ensureEmptyCapturesManifest();
-      return;
-    }
-
-    console.log('Creating initial base dataset for PlayStation 5 Welcome Hub...');
-    const defaultData = getBaseDataset();
-    if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
-    fs.writeFileSync(TROPHIES_JSON_PATH, JSON.stringify(defaultData, null, 2), 'utf8');
-    ensureEmptyCapturesManifest();
-    console.log(`Created ${TROPHIES_JSON_PATH}`);
-    return;
-  }
+  console.log('=== PlayStation Network Trophy & Capture Sync Worker ===');
+  const argToken = extractNpssoFromInput(process.argv[2] || '');
+  const npsso = argToken || extractNpssoFromInput(process.env.PSN_NPSSO || '');
+  const refreshToken = process.env.PSN_REFRESH_TOKEN?.trim() || '';
 
   try {
     const startTime = Date.now();
     console.log('Authenticating with PlayStation Network...');
-    const code = await exchangeNpssoForCode(npsso);
-    const accessToken = await exchangeCodeForTokens(code);
+    const bundle = await resolvePsnTokens({ npsso, refreshToken, saveSession: true });
+    const accessToken = bundle.accessToken;
     console.log('✓ Successfully authenticated with Sony OAuth!');
 
     const payload = await fetchPsnData(accessToken);
@@ -389,6 +369,19 @@ async function main() {
 
     console.log('=== Sync completed successfully! ===');
   } catch (err) {
+    if (!npsso && !refreshToken && /missing|Нет активного PSN токена/i.test(err.message)) {
+      console.log('\n[NOTICE] PSN_NPSSO / PSN_REFRESH_TOKEN not set and no active .psn-session.json found.');
+      if (fs.existsSync(TROPHIES_JSON_PATH)) {
+        console.log(`Current cached dataset exists at: ${TROPHIES_JSON_PATH}`);
+        ensureEmptyCapturesManifest();
+        return;
+      }
+      const defaultData = getBaseDataset();
+      if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+      fs.writeFileSync(TROPHIES_JSON_PATH, JSON.stringify(defaultData, null, 2), 'utf8');
+      ensureEmptyCapturesManifest();
+      return;
+    }
     console.error('SYNC ERROR:', err.message);
     process.exit(1);
   }

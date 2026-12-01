@@ -18,3 +18,8 @@ Thumbs.db
 # Agent skills cache
 .agents/
 
+# Local PSN OAuth session & secrets (never commit)
+.psn-session.json
+.env
+.env.*
+
