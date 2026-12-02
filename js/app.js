@@ -49,7 +49,12 @@ const state = {
   trophyFilter: "all",
   trophySearch: "",
   mediaGalleryFilter: "all",
-  activeGameDetailId: null
+  activeGameDetailId: null,
+  activityCarouselIdx: 0,
+  achvFilter: "all",
+  achvSearch: "",
+  achvScope: "all",
+  achvLimit: 60
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -705,7 +710,6 @@ function applyLanguageAndTelemetry() {
       : "PlayStation®5 System Software · Interactive Welcome Hub Shell";
   }
   $("#lblFriendActivityTitle").textContent = S("friendActivityTitle");
-  $("#lblFriendActivitySub").textContent = S("friendActivitySub");
   $("#lblCcCurrentTag").textContent = S("ccCurrentTag");
   $("#ccBtnResume").textContent = S("ccResumeBtn");
   $("#lblCcNetworkTag").textContent = S("ccNetworkTag");
@@ -779,6 +783,8 @@ function applyLanguageAndTelemetry() {
   renderActiveView();
   renderControlCenter();
   renderWelcomeWishlist();
+  renderWelcomeActivityWidget();
+  renderWelcomeTrophyProgressWidget();
   updateNetworkWidgetStatus();
   if ($("#welcomeMediaCardBg")) {
     const latestShot = psnService.getLatestScreenshot?.();
@@ -3138,6 +3144,475 @@ function openRemotePlayModal() {
   });
 }
 
+// ============================================================
+// Recent Played Games Carousel (15-min Auto-Rotation + Modal)
+// & Real PSN Achievements (Widget + All Achievements Modal)
+// ============================================================
+const ACTIVITY_ROTATE_INTERVAL_MS = 15 * 60 * 1000; // 15 minutes
+let activityRotateTimer = null;
+let _achvAllCacheSig = "";
+let _achvAllCacheList = [];
+let _achvLoadingPromise = null;
+
+function getGradeLabel(grade, isRu) {
+  const g = String(grade || "bronze").toLowerCase();
+  const ru = { platinum: "Платина", gold: "Золото", silver: "Серебро", bronze: "Бронза" };
+  const en = { platinum: "Platinum", gold: "Gold", silver: "Silver", bronze: "Bronze" };
+  return (isRu ? ru : en)[g] || g;
+}
+
+function formatShortActivityDate(iso, isRu) {
+  if (!iso) return isRu ? "Недавно" : "Recently";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return isRu ? "Недавно" : "Recently";
+  return d.toLocaleDateString(isRu ? "ru-RU" : "en-US", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function getRecentPlayedPsnGames(limit = 12) {
+  const all = psnService.getData()?.games || [];
+  const psnOnly = all.filter((g) => g && !g.isBrowserGame && (g.lastUpdatedDateTime || g.progress > 0 || g.totalTrophiesCount > 0));
+  const pool = psnOnly.length > 0 ? psnOnly : all;
+  return [...pool]
+    .sort((a, b) => new Date(b.lastUpdatedDateTime || 0).getTime() - new Date(a.lastUpdatedDateTime || 0).getTime())
+    .slice(0, limit);
+}
+
+function renderWelcomeActivityWidget() {
+  const recentGames = getRecentPlayedPsnGames(12);
+  if (recentGames.length === 0) return;
+
+  const isRu = state.lang === "ru";
+  const safeIdx = ((state.activityCarouselIdx % recentGames.length) + recentGames.length) % recentGames.length;
+  state.activityCarouselIdx = safeIdx;
+  const game = recentGames[safeIdx];
+
+  const coverUrl = game.titleIconUrl || game.trophyTitleIconUrl || "assets/covers/gta_vc.jpg";
+  const earned = game.earnedTrophies || {};
+  const earnedCount = Number(earned.bronze || 0) + Number(earned.silver || 0) + Number(earned.gold || 0) + Number(earned.platinum || 0);
+  const pct = Math.max(0, Math.min(100, Number(game.progress) || 0));
+  const dateText = formatShortActivityDate(game.lastUpdatedDateTime, isRu);
+
+  const bgEl = $("#welcomeActivityBg");
+  if (bgEl) bgEl.style.backgroundImage = `url('${coverUrl}')`;
+
+  const thumbEl = $("#welcomeActivityThumb");
+  if (thumbEl && thumbEl.dataset.actSrc !== coverUrl) {
+    thumbEl.dataset.actSrc = coverUrl;
+    thumbEl.src = coverUrl;
+    thumbEl.alt = game.titleName || "PS5";
+    thumbEl.onerror = () => { thumbEl.src = "assets/covers/gta_vc.jpg"; };
+  }
+
+  if ($("#lblFriendActivityBadge")) {
+    $("#lblFriendActivityBadge").textContent = `${game.platform || "PS5"} · ${safeIdx + 1}/${recentGames.length}`;
+  }
+  if ($("#lblFriendActivityGame")) {
+    $("#lblFriendActivityGame").textContent = game.titleName || "PlayStation 5";
+  }
+  if ($("#lblFriendActivityStats")) {
+    $("#lblFriendActivityStats").textContent = isRu
+      ? `Прогресс ${pct}% · Призов: ${earnedCount}`
+      : `Progress ${pct}% · Trophies: ${earnedCount}`;
+  }
+  if ($("#lblFriendActivitySub")) {
+    $("#lblFriendActivitySub").textContent = safeIdx === 0
+      ? (isRu ? `Последняя игра · ${dateText}` : `Last played · ${dateText}`)
+      : (isRu ? `Недавняя игра · ${dateText}` : `Recent · ${dateText}`);
+  }
+
+  const dotsEl = $("#welcomeActivityDots");
+  if (dotsEl) {
+    const dotCount = Math.min(recentGames.length, 6);
+    const activeDot = safeIdx % dotCount;
+    dotsEl.innerHTML = Array.from({ length: dotCount }, (_, i) => `<span class="ps5-activity-dot${i === activeDot ? " is-active" : ""}"></span>`).join("");
+  }
+}
+
+function resetActivityCarouselTimer() {
+  if (activityRotateTimer) clearInterval(activityRotateTimer);
+  activityRotateTimer = setInterval(() => {
+    stepWelcomeActivity(1, { restartTimer: false, silentSound: true });
+  }, ACTIVITY_ROTATE_INTERVAL_MS);
+}
+
+function stepWelcomeActivity(delta, { restartTimer = true, silentSound = false } = {}) {
+  const recentGames = getRecentPlayedPsnGames(12);
+  if (recentGames.length === 0) return;
+  state.activityCarouselIdx = (state.activityCarouselIdx + delta + recentGames.length) % recentGames.length;
+  renderWelcomeActivityWidget();
+  if (!silentSound) SoundEngine.focusMove();
+  if ($("#modalOverlay")?.classList.contains("active") && $("#ps5RecentCarouselShell")) {
+    openRecentActivityCarouselModal({ index: state.activityCarouselIdx, silent: true });
+  }
+  if (restartTimer) resetActivityCarouselTimer();
+}
+
+function openRecentActivityCarouselModal(options = {}) {
+  const isRu = state.lang === "ru";
+  const recentGames = getRecentPlayedPsnGames(12);
+  if (!options.silent) SoundEngine.openDialog();
+
+  if (typeof options.index === "number" && recentGames.length > 0) {
+    state.activityCarouselIdx = ((options.index % recentGames.length) + recentGames.length) % recentGames.length;
+    renderWelcomeActivityWidget();
+  }
+
+  const idx = recentGames.length > 0
+    ? ((state.activityCarouselIdx % recentGames.length) + recentGames.length) % recentGames.length
+    : 0;
+  const g = recentGames[idx];
+
+  if (!g) {
+    return openTrophyCollectionModal();
+  }
+
+  const cover = g.titleIconUrl || g.trophyTitleIconUrl || "assets/covers/gta_vc.jpg";
+  const earned = g.earnedTrophies || { platinum: 0, gold: 0, silver: 0, bronze: 0 };
+  const pct = Math.max(0, Math.min(100, Number(g.progress) || 0));
+  const dateText = formatShortActivityDate(g.lastUpdatedDateTime, isRu);
+
+  const html = `
+    <div class="ps5-rc-shell" id="ps5RecentCarouselShell">
+      <div class="ps5-rc-stage">
+        <button type="button" class="ps5-rc-arrow" id="btnRcPrev" aria-label="${isRu ? "Предыдущая игра" : "Previous game"}">‹</button>
+        <div class="ps5-rc-card">
+          <div class="ps5-rc-cover-wrap">
+            <img src="${escapeHtml(cover)}" alt="${escapeHtml(g.titleName)}" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/covers/gta_vc.jpg'" />
+          </div>
+          <div class="ps5-rc-body">
+            <div class="ps5-rc-badges">
+              <span class="ps5-rc-platform">${escapeHtml(g.platform || "PS5")}</span>
+              <span class="ps5-rc-index-pill">${idx + 1} / ${recentGames.length} · ${isRu ? "Авто-смена 15 мин" : "Auto 15m"}</span>
+            </div>
+            <h3 class="ps5-rc-title">${escapeHtml(g.titleName)}</h3>
+            <div class="ps5-rc-progress-row">
+              <div class="ps5-rc-progress-top">
+                <span>${isRu ? "Заработанные трофеи" : "Earned Trophies"}</span>
+                <span>${pct}% · ${escapeHtml(dateText)}</span>
+              </div>
+              <div class="ps5-rc-bar-track">
+                <div class="ps5-rc-bar-fill" style="width:${pct}%;"></div>
+              </div>
+            </div>
+            <div class="ps5-rc-cups-grid">
+              <div class="ps5-rc-cup-box">
+                <span class="ps5-rc-cup-icon">${PS5Icons.trophyCup3D("platinum")}</span>
+                <div><div class="ps5-rc-cup-num">${Number(earned.platinum || 0)}</div><div class="ps5-rc-cup-lbl">${isRu ? "Платина" : "Plat"}</div></div>
+              </div>
+              <div class="ps5-rc-cup-box">
+                <span class="ps5-rc-cup-icon">${PS5Icons.trophyCup3D("gold")}</span>
+                <div><div class="ps5-rc-cup-num">${Number(earned.gold || 0)}</div><div class="ps5-rc-cup-lbl">${isRu ? "Золото" : "Gold"}</div></div>
+              </div>
+              <div class="ps5-rc-cup-box">
+                <span class="ps5-rc-cup-icon">${PS5Icons.trophyCup3D("silver")}</span>
+                <div><div class="ps5-rc-cup-num">${Number(earned.silver || 0)}</div><div class="ps5-rc-cup-lbl">${isRu ? "Серебро" : "Silver"}</div></div>
+              </div>
+              <div class="ps5-rc-cup-box">
+                <span class="ps5-rc-cup-icon">${PS5Icons.trophyCup3D("bronze")}</span>
+                <div><div class="ps5-rc-cup-num">${Number(earned.bronze || 0)}</div><div class="ps5-rc-cup-lbl">${isRu ? "Бронза" : "Bronze"}</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="ps5-rc-arrow" id="btnRcNext" aria-label="${isRu ? "Следующая игра" : "Next game"}">›</button>
+      </div>
+
+      <div class="ps5-rc-strip" id="ps5RcMiniStrip">
+        ${recentGames.map((item, i) => `
+          <button type="button" class="ps5-rc-mini${i === idx ? " is-active" : ""}" data-rc-idx="${i}">
+            <img src="${escapeHtml(item.titleIconUrl || "assets/covers/gta_vc.jpg")}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/covers/gta_vc.jpg'" />
+            <div style="min-width:0; flex:1;">
+              <span class="ps5-rc-mini-name">${escapeHtml(item.titleName)}</span>
+              <span class="ps5-rc-mini-meta">${escapeHtml(item.platform || "PS5")} · ${Number(item.progress || 0)}%</span>
+            </div>
+          </button>
+        `).join("")}
+      </div>
+    </div>
+  `;
+
+  openModal({
+    tag: "RECENT ACTIVITY",
+    title: isRu ? "Последние игры в PSN" : "Recent PSN Games",
+    subtitle: isRu ? "Недавняя игровая активность · перелистывание каждые 15 минут" : "Recent play history · auto-rotates every 15 min",
+    content: html,
+    isWide: true,
+    actions: [
+      { text: isRu ? "Призы этой игры" : "Game Trophies", primary: true, action: `rc:game_trophies:${g.npCommunicationId}` },
+      { text: isRu ? "Следующая игра" : "Next Game", primary: false, action: "rc:next_game" }
+    ]
+  });
+
+  $("#btnRcPrev")?.addEventListener("click", () => stepWelcomeActivity(-1));
+  $("#btnRcNext")?.addEventListener("click", () => stepWelcomeActivity(1));
+  $("#ps5RcMiniStrip")?.querySelectorAll("[data-rc-idx]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const targetIdx = parseInt(btn.dataset.rcIdx, 10);
+      if (Number.isFinite(targetIdx)) {
+        SoundEngine.focusMove();
+        openRecentActivityCarouselModal({ index: targetIdx, silent: true });
+        resetActivityCarouselTimer();
+      }
+    });
+  });
+}
+
+function renderWelcomeTrophyProgressWidget() {
+  const isRu = state.lang === "ru";
+  const { recentTrophies, summary } = psnService.getData();
+  const latest = recentTrophies?.[0] || null;
+  const totalCount = summary?.totalTrophies || recentTrophies?.length || 0;
+
+  const badgeEl = $("#tpGameBadge");
+  const iconWrap = $("#tpRecentIconWrap");
+  const nameEl = $("#tpRecentName");
+  const tierEl = $("#tpRecentTier");
+
+  if (!latest) {
+    if (badgeEl) badgeEl.textContent = "PSN";
+    if (iconWrap) iconWrap.innerHTML = PS5Icons.trophyMini("platinum");
+    if (nameEl) nameEl.textContent = isRu ? "Последние достижения" : "Recent Achievements";
+    if (tierEl) tierEl.textContent = isRu ? `Всего наград: ${totalCount}` : `Total awards: ${totalCount}`;
+    return;
+  }
+
+  const grade = String(latest.trophyType || "bronze").toLowerCase();
+  const gradeLabel = getGradeLabel(grade, isRu);
+  const dateText = formatShortActivityDate(latest.earnedDateTime, isRu);
+
+  if (badgeEl) {
+    badgeEl.textContent = latest.gameTitle || "PSN";
+    badgeEl.title = latest.gameTitle || "PSN";
+  }
+  if (iconWrap) {
+    if (latest.trophyIconUrl) {
+      iconWrap.innerHTML = `<img src="${escapeHtml(latest.trophyIconUrl)}" alt="${escapeHtml(latest.trophyName)}" referrerpolicy="no-referrer" />`;
+      const img = iconWrap.querySelector("img");
+      if (img) {
+        img.onerror = () => { iconWrap.innerHTML = PS5Icons.trophyMini(grade); };
+      }
+    } else {
+      iconWrap.innerHTML = PS5Icons.trophyMini(grade);
+    }
+  }
+  if (nameEl) {
+    nameEl.textContent = latest.trophyName || "Trophy";
+    nameEl.title = latest.trophyName || "";
+  }
+  if (tierEl) {
+    tierEl.textContent = `${gradeLabel} · ${dateText} · ${isRu ? `Всего ${totalCount}` : `${totalCount} total`}`;
+  }
+}
+
+async function ensureAllEarnedAchievementsLoaded() {
+  const data = psnService.getData();
+  const games = (data.games || []).filter((g) => !g.isBrowserGame);
+  const sig = `${data.profile?.lastSyncAt || ""}|${games.length}|${data.recentTrophies?.length || 0}`;
+  if (_achvAllCacheSig === sig && _achvAllCacheList.length > 0) {
+    return _achvAllCacheList;
+  }
+  if (_achvLoadingPromise) return _achvLoadingPromise;
+
+  _achvLoadingPromise = (async () => {
+    const earnedGames = games.filter((g) => {
+      const e = g.earnedTrophies || {};
+      return (Number(e.bronze || 0) + Number(e.silver || 0) + Number(e.gold || 0) + Number(e.platinum || 0)) > 0;
+    });
+
+    const batchSize = 12;
+    for (let i = 0; i < earnedGames.length; i += batchSize) {
+      await Promise.allSettled(
+        earnedGames.slice(i, i + batchSize).map((g) => psnService.loadGameDetails(g.npCommunicationId))
+      );
+    }
+
+    const byKey = new Map();
+    const pushItem = (t, fallbackCommId = "", fallbackTitle = "") => {
+      if (!t || t.earned === false) return;
+      const commId = t.npCommunicationId || fallbackCommId || "";
+      const key = `${commId}::${t.trophyId || t.trophyName || ""}`;
+      if (byKey.has(key)) return;
+      byKey.set(key, {
+        trophyId: t.trophyId,
+        trophyType: String(t.trophyType || "bronze").toLowerCase(),
+        trophyName: t.trophyName || "Achievement",
+        trophyDetail: t.trophyDetail || "",
+        trophyIconUrl: t.trophyIconUrl || "",
+        earnedDateTime: t.earnedDateTime || null,
+        gameTitle: t.gameTitle || fallbackTitle || "PlayStation",
+        npCommunicationId: commId
+      });
+    };
+
+    (data.recentTrophies || []).forEach((t) => pushItem(t));
+    for (const g of earnedGames) {
+      const detailGame = psnService.getGame(g.npCommunicationId);
+      const list = Array.isArray(detailGame?.trophies) ? detailGame.trophies : [];
+      list.forEach((tr) => {
+        if (tr.earned) pushItem(tr, g.npCommunicationId, g.titleName);
+      });
+    }
+
+    const sorted = Array.from(byKey.values()).sort(
+      (a, b) => new Date(b.earnedDateTime || 0).getTime() - new Date(a.earnedDateTime || 0).getTime()
+    );
+    _achvAllCacheSig = sig;
+    _achvAllCacheList = sorted;
+    return sorted;
+  })().finally(() => {
+    _achvLoadingPromise = null;
+  });
+
+  return _achvLoadingPromise;
+}
+
+function openAllAchievementsModal(options = {}) {
+  const isRu = state.lang === "ru";
+  if (!options.silent) {
+    SoundEngine.openDialog();
+    state.achvLimit = 60;
+  }
+
+  const { recentTrophies, summary } = psnService.getData();
+  const baseList = _achvAllCacheList.length > 0 ? _achvAllCacheList : (recentTrophies || []);
+  const filterGrade = state.achvFilter || "all";
+  const q = (state.achvSearch || "").trim().toLowerCase();
+
+  let list = baseList.filter((item) => {
+    if (state.achvScope === "recent") {
+      return (recentTrophies || []).some((rt) => rt.trophyName === item.trophyName && rt.gameTitle === item.gameTitle);
+    }
+    return true;
+  });
+
+  if (filterGrade !== "all") {
+    list = list.filter((it) => String(it.trophyType || "bronze").toLowerCase() === filterGrade);
+  }
+  if (q) {
+    list = list.filter((it) =>
+      String(it.trophyName || "").toLowerCase().includes(q) ||
+      String(it.trophyDetail || "").toLowerCase().includes(q) ||
+      String(it.gameTitle || "").toLowerCase().includes(q)
+    );
+  }
+
+  const visibleList = list.slice(0, state.achvLimit || 60);
+  const hasMore = list.length > visibleList.length;
+
+  const filterButtons = [
+    { id: "all", label: isRu ? `Все (${list.length})` : `All (${list.length})` },
+    { id: "platinum", label: isRu ? "Платина" : "Platinum" },
+    { id: "gold", label: isRu ? "Золото" : "Gold" },
+    { id: "silver", label: isRu ? "Серебро" : "Silver" },
+    { id: "bronze", label: isRu ? "Бронза" : "Bronze" }
+  ];
+
+  const html = `
+    <div class="ps5-achv-shell" id="ps5AchvShell">
+      <div class="ps5-achv-toolbar">
+        <div class="ps5-achv-filters">
+          ${filterButtons.map((f) => `
+            <button type="button" class="ps5-mg-tab${filterGrade === f.id ? " active" : ""}" data-achv-grade="${f.id}">${f.label}</button>
+          `).join("")}
+        </div>
+        <input type="search" id="inputAchvSearch" class="ps5-achv-search" value="${escapeHtml(state.achvSearch || "")}" placeholder="${isRu ? "Поиск достижения или игры..." : "Search achievement or game..."}" autocomplete="off" />
+      </div>
+
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:12px; color:rgba(255,255,255,0.62);">
+        <span>${isRu ? `Показано: ${visibleList.length} из ${list.length} · Всего на аккаунте: ${summary?.totalTrophies || 0}` : `Showing ${visibleList.length} of ${list.length} · Total: ${summary?.totalTrophies || 0}`}</span>
+        <span id="achvLoadStatus">${_achvAllCacheList.length > 0 ? (isRu ? "Загружены все игры" : "All games loaded") : (isRu ? "Загрузка достижений из игр..." : "Loading all game achievements...")}</span>
+      </div>
+
+      <div class="ps5-achv-grid" id="ps5AchvGrid">
+        ${visibleList.length > 0
+          ? visibleList.map((it, idx) => {
+              const g = String(it.trophyType || "bronze").toLowerCase();
+              const gLbl = getGradeLabel(g, isRu);
+              const dt = formatShortActivityDate(it.earnedDateTime, isRu);
+              return `
+                <button type="button" class="ps5-achv-item" data-comm-id="${escapeHtml(it.npCommunicationId || "")}">
+                  <img src="${escapeHtml(it.trophyIconUrl || "assets/covers/gta_vc.jpg")}" alt="" loading="${idx < 16 ? "eager" : "lazy"}" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/covers/gta_vc.jpg'" />
+                  <div class="ps5-achv-info">
+                    <div class="ps5-achv-name-row">
+                      <span class="ps5-achv-name">${escapeHtml(it.trophyName)}</span>
+                      <span class="ps5-achv-grade is-${g}">${escapeHtml(gLbl)}</span>
+                    </div>
+                    ${it.trophyDetail ? `<div class="ps5-achv-detail">${escapeHtml(it.trophyDetail)}</div>` : ""}
+                    <div class="ps5-achv-meta">
+                      <span>${escapeHtml(it.gameTitle)}</span>
+                      <span>${escapeHtml(dt)}</span>
+                    </div>
+                  </div>
+                </button>
+              `;
+            }).join("")
+          : `<div style="grid-column:1/-1; padding:28px; text-align:center; color:rgba(255,255,255,0.5); font-size:13px;">${isRu ? "Достижения не найдены" : "No achievements found"}</div>`}
+      </div>
+
+      ${hasMore ? `<div style="display:flex; justify-content:center;"><button type="button" class="ps5-btn-sec ps5-btn-sec--sm" id="btnAchvShowMore">${isRu ? `Показать ещё (${list.length - visibleList.length})` : `Show more (${list.length - visibleList.length})`}</button></div>` : ""}
+    </div>
+  `;
+
+  openModal({
+    tag: "PSN ACHIEVEMENTS",
+    title: isRu ? "Достижения PlayStation Network" : "PlayStation Network Achievements",
+    subtitle: isRu ? "Последние и все заработанные призы аккаунта" : "Recent and all earned account trophies",
+    content: html,
+    isWide: true,
+    actions: [
+      { text: isRu ? "Коллекция игр" : "All Games", primary: true, action: "modal:trophy_collection" }
+    ]
+  });
+
+  const cardEl = $("#modalOverlay .modal-card");
+  if (cardEl) cardEl.classList.add("ultra-wide");
+
+  $("#modalOverlay")?.querySelectorAll("[data-achv-grade]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.achvFilter = btn.dataset.achvGrade || "all";
+      state.achvLimit = 60;
+      openAllAchievementsModal({ silent: true });
+    });
+  });
+
+  const searchInput = $("#inputAchvSearch");
+  if (searchInput) {
+    searchInput.addEventListener("input", (e) => {
+      state.achvSearch = e.target.value || "";
+      state.achvLimit = 60;
+      openAllAchievementsModal({ silent: true });
+      const reFocused = $("#inputAchvSearch");
+      if (reFocused) {
+        reFocused.focus();
+        reFocused.setSelectionRange(reFocused.value.length, reFocused.value.length);
+      }
+    });
+  }
+
+  $("#btnAchvShowMore")?.addEventListener("click", () => {
+    state.achvLimit = (state.achvLimit || 60) + 80;
+    openAllAchievementsModal({ silent: true });
+  });
+
+  $("#ps5AchvGrid")?.querySelectorAll("[data-comm-id]").forEach((card) => {
+    card.addEventListener("click", () => {
+      const cid = card.dataset.commId;
+      if (cid) {
+        closeModal();
+        openGameTrophiesDetail(cid);
+      }
+    });
+  });
+
+  if (_achvAllCacheList.length === 0) {
+    ensureAllEarnedAchievementsLoaded().then(() => {
+      if ($("#modalOverlay")?.classList.contains("active") && $("#ps5AchvShell")) {
+        openAllAchievementsModal({ silent: true });
+      }
+    });
+  }
+}
+
 const DEFAULT_WISHLIST = [
   { id: "gta-6", title: "GTA VI", sub: "Rockstar Games" },
   { id: "ds2", title: "Death Stranding 2", sub: "Kojima Productions" },
@@ -3805,6 +4280,12 @@ function handleAction(action) {
     }, 120);
     return;
   }
+  if (action.startsWith("rc:game_trophies:")) {
+    const cid = action.slice("rc:game_trophies:".length);
+    closeModal();
+    return openGameTrophiesDetail(cid);
+  }
+  if (action === "rc:next_game") return stepWelcomeActivity(1);
   if (action === "modal:trophy_collection" || action === "modal:trophies") return openTrophyCollectionModal();
   if (action === "modal:psn_sync_details") return openPsnSyncDetailsModal();
   if (action === "modal:psn_json_import") return openPsnJsonImportModal();
@@ -4033,6 +4514,17 @@ function handleKeydown(e) {
     if (settingsOpen) return closeSettings();
     if (state.isControlCenterOpen) return closeControlCenter();
     return selectTile("welcome", true);
+  }
+
+  if (modalOpen && $("#ps5RecentCarouselShell")) {
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      return stepWelcomeActivity(-1);
+    }
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      return stepWelcomeActivity(1);
+    }
   }
 
   if (sberOpen || brawlInviteOpen || modalOpen || searchOpen || settingsOpen || friendAddOpen || friendReqOpen || libOpen || inGameOpen || tcOpen || tcDetailOpen || twitchOpen || youtubeOpen || trailerOpen) return;
@@ -5247,12 +5739,35 @@ function init() {
     openSettings();
   });
   $("#widgetWishlist")?.addEventListener("click", () => openStoreModal());
-  $("#widgetFriendActivity")?.addEventListener("click", () => selectTile("explore", true));
+  $("#btnWelcomeActPrev")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    stepWelcomeActivity(-1);
+  });
+  $("#btnWelcomeActNext")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    stepWelcomeActivity(1);
+  });
+  $("#widgetFriendActivity")?.addEventListener("click", (e) => {
+    if (e.target.closest(".ps5-activity-nav-btn")) return;
+    openRecentActivityCarouselModal();
+  });
+  $("#widgetFriendActivity")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      openRecentActivityCarouselModal();
+    }
+  });
   $("#widgetNetworkStatus")?.addEventListener("click", () => openNetworkDiagnosticsModal());
   $("#widgetMediaGallery")?.addEventListener("click", () => openMediaGalleryModal());
   $("#widgetPsPlus")?.addEventListener("click", () => openStoreModal());
   $("#widgetRemotePlay")?.addEventListener("click", () => openRemotePlayModal());
-  $("#widgetTrophyProgress")?.addEventListener("click", () => openTrophyCollectionModal());
+  $("#widgetTrophyProgress")?.addEventListener("click", () => openAllAchievementsModal());
+  $("#widgetTrophyProgress")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      openAllAchievementsModal();
+    }
+  });
 
   // PSN & Live Brawl Service Reactive Updates
   const handleTelemetryRefresh = () => {
@@ -5262,8 +5777,14 @@ function init() {
     if ($("#modalTrophyCollection")?.classList.contains("active")) {
       renderTrophyCollectionModal({ preserveScroll: true });
     }
-    if ($("#modalOverlay")?.classList.contains("active") && $("#modalOverlay .ps5-mg-shell")) {
-      openMediaGalleryModal({ filter: state.mediaGalleryFilter, silentRefresh: true });
+    if ($("#modalOverlay")?.classList.contains("active")) {
+      if ($("#modalOverlay .ps5-mg-shell")) {
+        openMediaGalleryModal({ filter: state.mediaGalleryFilter, silentRefresh: true });
+      } else if ($("#ps5RecentCarouselShell")) {
+        openRecentActivityCarouselModal({ index: state.activityCarouselIdx, silent: true });
+      } else if ($("#ps5AchvShell")) {
+        openAllAchievementsModal({ silent: true });
+      }
     }
   };
   psnService.onUpdate(handleTelemetryRefresh);
@@ -5371,6 +5892,7 @@ function init() {
     const snap = psnService.getData();
     preloadTrophyAssets(snap.games, snap.recentTrophies, snap.profile?.avatarUrl);
   });
+  resetActivityCarouselTimer();
 
   // Register offline/media cache Service Worker & warm secondary tab assets right after first paint
   const scheduleIdle = window.requestIdleCallback || ((cb) => setTimeout(cb, 40));
@@ -5454,6 +5976,8 @@ function init() {
   window.toggleControlCenter = toggleControlCenter;
   window.openTrophyCollectionModal = openTrophyCollectionModal;
   window.closeTrophyCollectionModal = closeTrophyCollectionModal;
+  window.openRecentActivityCarouselModal = openRecentActivityCarouselModal;
+  window.openAllAchievementsModal = openAllAchievementsModal;
   window.openLibraryModal = openLibraryModal;
   window.closeLibraryModal = closeLibraryModal;
   window.openAddFriendModal = openAddFriendModal;
