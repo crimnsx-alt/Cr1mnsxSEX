@@ -13,16 +13,16 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" /></noscript>
   <link rel="preload" as="image" href="assets/bg_monica.jpg" fetchpriority="high" />
   <link rel="preload" as="fetch" href="data/psn-trophies.json" crossorigin />
-  <link rel="modulepreload" href="js/data.js?v=20261202_act_trophies" />
+  <link rel="modulepreload" href="js/data.js?v=20261202_act_clean" />
   <link rel="modulepreload" href="js/icons.js" />
-  <link rel="modulepreload" href="js/psn-service.js?v=20261202_act_trophies" />
-  <link rel="modulepreload" href="js/brawl-service.js?v=20261202_act_trophies" />
+  <link rel="modulepreload" href="js/psn-service.js?v=20261202_act_clean" />
+  <link rel="modulepreload" href="js/brawl-service.js?v=20261202_act_clean" />
   <link rel="modulepreload" href="js/youtube-service.js?v=20261125_fast_v2" />
   <link rel="modulepreload" href="js/twitch-service.js?v=20261125_fast_v2" />
   <link rel="dns-prefetch" href="https://www.twitch.tv" />
   <link rel="dns-prefetch" href="https://player.twitch.tv" />
   <link rel="dns-prefetch" href="https://decapi.me" />
-  <link rel="stylesheet" href="css/style.css?v=20261202_act_trophies" />
+  <link rel="stylesheet" href="css/style.css?v=20261202_act_clean2" />
   <script>
     window.requestIdleCallback = window.requestIdleCallback || function(cb) {
       return setTimeout(function() {
@@ -334,20 +334,22 @@
                 <div class="ps5-activity-bg" id="welcomeActivityBg"></div>
                 <div class="ps5-activity-scrim"></div>
                 <div class="ps5-peek-meta ps5-activity-top">
-                  <span class="ps5-peek-label" id="lblFriendActivityTitle">Активность</span>
+                  <span class="ps5-peek-label ps5-activity-kicker" id="lblFriendActivityTitle">Активность</span>
                   <div class="ps5-activity-controls">
-                    <span class="ps5-peek-pill" id="lblFriendActivityBadge">PS5</span>
                     <button type="button" class="ps5-activity-nav-btn" id="btnWelcomeActPrev" aria-label="Предыдущая игра" title="Предыдущая игра">‹</button>
                     <button type="button" class="ps5-activity-nav-btn" id="btnWelcomeActNext" aria-label="Следующая игра" title="Следующая игра">›</button>
                   </div>
                 </div>
                 <div class="ps5-activity-bottom">
                   <div class="ps5-activity-game-row">
-                    <img class="ps5-activity-thumb" id="welcomeActivityThumb" src="assets/psn/games/NPWR21085_00.png" alt="" loading="lazy" decoding="async" />
+                    <img class="ps5-activity-thumb" id="welcomeActivityThumb" src="assets/psn/games/NPWR21085_00.png" alt="" loading="eager" decoding="async" />
                     <div class="ps5-activity-text">
                       <span class="ps5-activity-game" id="lblFriendActivityGame">Загрузка...</span>
                       <span class="ps5-activity-stats" id="lblFriendActivityStats">PSN · Прогресс</span>
                     </div>
+                  </div>
+                  <div class="ps5-activity-bar-track">
+                    <div class="ps5-activity-bar-fill" id="welcomeActivityBarFill" style="width: 0%;"></div>
                   </div>
                   <div class="ps5-activity-foot">
                     <p class="ps5-peek-sub" id="lblFriendActivitySub">Последние запущенные игры PSN</p>
@@ -1969,6 +1971,6 @@
       document.getElementById('btnOpenFriendRequests')?.addEventListener('click', (e) => { e.stopPropagation(); openReq(); });
     });
   </script>
-  <script type="module" src="js/app.js?v=20261202_act_trophies"></script>
+  <script type="module" src="js/app.js?v=20261202_act_clean"></script>
 </body>
 </html>

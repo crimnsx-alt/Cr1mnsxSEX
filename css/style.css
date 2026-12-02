@@ -16586,25 +16586,41 @@ body.view-youtube .ps5-bg-vignette {
 .ps5-activity-live {
   position: relative;
   overflow: hidden;
+  background: #0a0e1a;
 }
 
 .ps5-activity-bg {
   position: absolute;
   inset: 0;
   background-size: cover;
-  background-position: center;
-  opacity: 0.36;
-  filter: blur(8px) saturate(1.15);
-  transform: scale(1.08);
-  transition: background-image 0.35s ease, opacity 0.35s ease;
+  background-position: center 22%;
+  opacity: 0.96;
+  filter: contrast(1.04) saturate(1.08);
+  transform: scale(1.01);
+  transition: background-image 0.35s ease, transform 0.45s var(--ps5-ease);
   pointer-events: none;
+}
+
+.ps5-widget--activity:hover .ps5-activity-bg {
+  transform: scale(1.05);
 }
 
 .ps5-activity-scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(14, 19, 32, 0.42) 0%, rgba(11, 15, 26, 0.92) 74%, rgba(9, 13, 22, 0.97) 100%);
+  background: linear-gradient(
+    180deg,
+    rgba(6, 9, 18, 0.5) 0%,
+    rgba(6, 9, 18, 0.04) 28%,
+    rgba(6, 9, 18, 0.14) 50%,
+    rgba(6, 9, 18, 0.78) 76%,
+    rgba(6, 9, 18, 0.94) 100%
+  );
   pointer-events: none;
+}
+
+.ps5-activity-kicker {
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
 }
 
 .ps5-activity-top,
@@ -16620,13 +16636,14 @@ body.view-youtube .ps5-bg-vignette {
 }
 
 .ps5-activity-nav-btn {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(10, 14, 24, 0.55);
+  backdrop-filter: blur(8px);
+  color: #ffffff;
+  font-size: 15px;
   line-height: 1;
   display: inline-flex;
   align-items: center;
@@ -16637,8 +16654,8 @@ body.view-youtube .ps5-bg-vignette {
 }
 
 .ps5-activity-nav-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
-  border-color: rgba(255, 255, 255, 0.42);
+  background: rgba(255, 255, 255, 0.24);
+  border-color: #ffffff;
 }
 
 .ps5-activity-nav-btn:active {
@@ -16648,7 +16665,7 @@ body.view-youtube .ps5-bg-vignette {
 .ps5-activity-bottom {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
   margin-top: auto;
 }
 
@@ -16663,10 +16680,27 @@ body.view-youtube .ps5-bg-vignette {
   width: 44px;
   height: 44px;
   border-radius: 10px;
-  object-fit: cover;
+  background: #070a14;
+  object-fit: contain;
   flex-shrink: 0;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.72);
+}
+
+.ps5-activity-bar-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+}
+
+.ps5-activity-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0070d1 0%, #38bdf8 100%);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
+  transition: width 0.35s var(--ps5-ease);
 }
 
 .ps5-activity-text {
@@ -16678,18 +16712,20 @@ body.view-youtube .ps5-bg-vignette {
 }
 
 .ps5-activity-game {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
   color: #ffffff;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .ps5-activity-stats {
-  font-size: 11px;
-  font-weight: 500;
-  color: #38bdf8;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #7dd3fc;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -16786,14 +16822,14 @@ body.view-youtube .ps5-bg-vignette {
   aspect-ratio: 1 / 1;
   border-radius: 14px;
   overflow: hidden;
-  background: rgba(0, 0, 0, 0.45);
+  background: #070a14;
   border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
 .ps5-rc-cover-wrap img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
 }
 
@@ -16941,7 +16977,8 @@ body.view-youtube .ps5-bg-vignette {
   width: 34px;
   height: 34px;
   border-radius: 7px;
-  object-fit: cover;
+  background: #070a14;
+  object-fit: contain;
   flex-shrink: 0;
 }
 

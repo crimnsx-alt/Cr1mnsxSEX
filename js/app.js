@@ -3203,8 +3203,8 @@ function renderWelcomeActivityWidget() {
     thumbEl.onerror = () => { thumbEl.src = "assets/covers/gta_vc.jpg"; };
   }
 
-  if ($("#lblFriendActivityBadge")) {
-    $("#lblFriendActivityBadge").textContent = `${game.platform || "PS5"} · ${safeIdx + 1}/${recentGames.length}`;
+  if ($("#welcomeActivityBarFill")) {
+    $("#welcomeActivityBarFill").style.width = `${pct}%`;
   }
   if ($("#lblFriendActivityGame")) {
     $("#lblFriendActivityGame").textContent = game.titleName || "PlayStation 5";
@@ -3282,7 +3282,7 @@ function openRecentActivityCarouselModal(options = {}) {
           <div class="ps5-rc-body">
             <div class="ps5-rc-badges">
               <span class="ps5-rc-platform">${escapeHtml(g.platform || "PS5")}</span>
-              <span class="ps5-rc-index-pill">${idx + 1} / ${recentGames.length} · ${isRu ? "Авто-смена 15 мин" : "Auto 15m"}</span>
+              <span class="ps5-rc-index-pill">${isRu ? "Авто-смена 15 мин" : "Auto 15m"}</span>
             </div>
             <h3 class="ps5-rc-title">${escapeHtml(g.titleName)}</h3>
             <div class="ps5-rc-progress-row">
