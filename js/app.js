@@ -703,12 +703,6 @@ function applyLanguageAndTelemetry() {
   if (libTitleEl) {
     libTitleEl.innerHTML = `${state.lang === "ru" ? "Библиотека игр" : "Game Library"} <span style="font-size: 18px; color: rgba(255, 255, 255, 0.5); font-weight: 500; margin-left: 8px;">(${playableGames.length})</span>`;
   }
-  const heroSubEl = $("#lblWelcomeHeroSub");
-  if (heroSubEl) {
-    heroSubEl.textContent = state.lang === "ru"
-      ? "PlayStation®5 System Software · Интерактивная веб-оболочка Welcome Hub"
-      : "PlayStation®5 System Software · Interactive Welcome Hub Shell";
-  }
   $("#lblFriendActivityTitle").textContent = S("friendActivityTitle");
   $("#lblCcCurrentTag").textContent = S("ccCurrentTag");
   $("#ccBtnResume").textContent = S("ccResumeBtn");
