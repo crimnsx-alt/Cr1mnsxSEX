@@ -17260,129 +17260,473 @@ body.view-youtube .ps5-bg-vignette {
   color: rgba(255, 255, 255, 0.6);
 }
 
-/* Modal: All PSN Achievements */
+/* Modal: All PSN Achievements — PS5 Single-Row List + Video123 Backdrop */
+.ps5-achv-video-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: #08090d;
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.modal-card.is-achv-ps5-modal {
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  border: none;
+  border-radius: 0;
+  padding: 26px clamp(20px, 4vw, 56px) 22px;
+  background: #08090d;
+  box-shadow: none;
+}
+
+.modal-card.is-achv-ps5-modal .ps5-achv-video-backdrop {
+  opacity: 1;
+}
+
+.modal-card.is-achv-ps5-modal > :not(.ps5-achv-video-backdrop):not(.modal-rc-backdrop):not(.modal-close-pos) {
+  position: relative;
+  z-index: 2;
+  width: min(1320px, 100%);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.modal-card.is-achv-ps5-modal .modal-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+
+.modal-card.is-achv-ps5-modal .modal-actions {
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.ps5-achv-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.44;
+  filter: contrast(1.06) brightness(0.72) saturate(0.95);
+  transform: scale(1.02);
+  pointer-events: none;
+}
+
+.ps5-achv-video-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(720px 360px at 14% -4%, rgba(162, 130, 96, 0.2) 0%, transparent 72%),
+    linear-gradient(180deg, rgba(9, 10, 14, 0.68) 0%, rgba(8, 10, 14, 0.82) 52%, rgba(6, 7, 11, 0.94) 100%);
+  pointer-events: none;
+}
+
 .ps5-achv-shell {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  flex: 1;
+  min-height: 0;
+}
+
+.ps5-achv-ps5-header {
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 3vw, 42px);
+  padding: 2px 54px 8px 4px;
+  flex-shrink: 0;
+}
+
+.ps5-achv-h-title {
+  font-size: clamp(22px, 2vw, 30px);
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  color: rgba(255, 255, 255, 0.94);
+  line-height: 1.1;
+}
+
+.ps5-achv-h-level {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ps5-achv-h-lvlnum {
+  font-size: clamp(24px, 2.2vw, 32px);
+  font-weight: 300;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.ps5-achv-h-total {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ps5-achv-h-lbl {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.ps5-achv-h-totnum {
+  font-size: 17px;
+  font-weight: 300;
+  color: rgba(255, 255, 255, 0.92);
+  font-variant-numeric: tabular-nums;
+}
+
+.ps5-achv-h-cups {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2.4vw, 34px);
+  margin-left: auto;
+}
+
+.ps5-achv-h-cup {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 7px;
+  font-size: 18px;
+  font-weight: 300;
+  color: rgba(255, 255, 255, 0.9);
+  font-variant-numeric: tabular-nums;
+}
+
+.ps5-achv-h-cup svg {
+  width: 28px;
+  height: 28px;
+  display: block;
+}
+
+.ps5-achv-dynamic {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
 }
 
 .ps5-achv-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
+  padding: 0 4px;
+  flex-shrink: 0;
 }
 
 .ps5-achv-filters {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.09);
   flex-wrap: wrap;
 }
 
-.ps5-achv-search {
-  flex: 1 1 210px;
-  max-width: 280px;
-  padding: 7px 12px;
+.ps5-achv-filter-btn {
+  padding: 5px 13px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(0, 0, 0, 0.35);
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.68);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.2s ease, background-color 0.2s ease, transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.ps5-achv-filter-btn:hover {
   color: #ffffff;
-  font-size: 12.5px;
+  background: rgba(255, 255, 255, 0.07);
 }
 
-.ps5-achv-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  max-height: 46vh;
-  overflow-y: auto;
-  padding-right: 4px;
+.ps5-achv-filter-btn:active {
+  transform: scale(0.94);
 }
 
-.ps5-achv-item {
+.ps5-achv-filter-btn.is-active {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+}
+
+.ps5-achv-toolbar-right {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 11px 13px;
-  border-radius: 13px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  text-align: left;
-  cursor: pointer;
+  margin-left: auto;
+}
+
+.ps5-achv-status-text {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.56);
+  font-variant-numeric: tabular-nums;
+}
+
+.ps5-achv-search {
+  width: 220px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
   color: #ffffff;
-  transition: background 0.18s ease, border-color 0.18s ease, transform 0.14s ease;
+  font-size: 12.5px;
+  outline: none;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
-.ps5-achv-item:hover {
+.ps5-achv-search:focus {
+  border-color: rgba(255, 255, 255, 0.48);
   background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(56, 189, 248, 0.45);
-  transform: translateY(-1px);
 }
 
-.ps5-achv-item img {
-  width: 44px;
-  height: 44px;
-  border-radius: 9px;
-  object-fit: cover;
-  flex-shrink: 0;
-  background: rgba(0, 0, 0, 0.4);
-}
-
-.ps5-achv-info {
-  min-width: 0;
-  flex: 1;
+/* Single-Row PS5 Achievement List */
+.ps5-achv-grid {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 2px 6px 8px 2px;
 }
 
-.ps5-achv-name-row {
+.ps5-achv-grid::-webkit-scrollbar {
+  width: 5px;
+}
+.ps5-achv-grid::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+}
+
+.ps5-achv-item {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(175px, 235px) minmax(0, 1fr) 114px 104px;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
+  border-radius: 3px;
+  background: transparent;
+  border: 1.5px solid transparent;
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+  text-align: left;
+  cursor: pointer;
+  color: #ffffff;
+  flex-shrink: 0;
+  transition:
+    background-color 0.22s ease,
+    border-color 0.2s ease,
+    box-shadow 0.24s ease,
+    transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.ps5-achv-item.is-row-enter {
+  animation: ps5AchvRowEnter 0.36s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--achv-i, 0) * 24ms);
+}
+
+@keyframes ps5AchvRowEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.ps5-achv-item:hover,
+.ps5-achv-item:focus-visible,
+.ps5-achv-item.is-ps5-focus {
+  background: rgba(255, 255, 255, 0.055);
+  border-color: rgba(255, 255, 255, 0.86);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 8px 24px rgba(0, 0, 0, 0.45);
+  outline: none;
+}
+
+.ps5-achv-item:active {
+  transform: scale(0.996);
+}
+
+.ps5-achv-game-cell {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ps5-achv-game-logo {
+  width: 44px;
+  height: 28px;
+  border-radius: 3px;
+  object-fit: contain;
+  background: #07090e;
+  flex-shrink: 0;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ps5-achv-item:hover .ps5-achv-game-logo,
+.ps5-achv-item.is-ps5-focus .ps5-achv-game-logo {
+  transform: scale(1.06);
+}
+
+.ps5-achv-game-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ps5-achv-game-name {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.72);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  display: block;
+}
+
+.ps5-achv-plat-chip {
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 1px 6px;
+  border-radius: 2px;
+  line-height: 1.3;
+}
+
+.ps5-achv-plat-chip.is-ps5 {
+  background: rgba(241, 245, 249, 0.88);
+  color: #0a0c12;
+}
+
+.ps5-achv-plat-chip.is-ps4 {
+  background: rgba(8, 10, 15, 0.9);
+  color: #e2e8f0;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.ps5-achv-main-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  padding-left: 16px;
+}
+
+.ps5-achv-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: #07090e;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ps5-achv-item:hover .ps5-achv-icon,
+.ps5-achv-item.is-ps5-focus .ps5-achv-icon {
+  transform: scale(1.06);
+}
+
+.ps5-achv-text-line {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
 }
 
 .ps5-achv-name {
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 14.5px;
+  font-weight: 500;
   color: #ffffff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.ps5-achv-grade {
-  font-size: 10.5px;
-  font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
+  max-width: 46%;
   flex-shrink: 0;
 }
 
-.ps5-achv-grade.is-platinum { color: #38bdf8; background: rgba(56, 189, 248, 0.16); }
-.ps5-achv-grade.is-gold { color: #fbbf24; background: rgba(251, 191, 36, 0.16); }
-.ps5-achv-grade.is-silver { color: #e2e8f0; background: rgba(226, 232, 240, 0.14); }
-.ps5-achv-grade.is-bronze { color: #f59e0b; background: rgba(217, 119, 6, 0.16); }
-
 .ps5-achv-detail {
-  font-size: 11.5px;
-  color: rgba(255, 255, 255, 0.65);
+  font-size: 12.5px;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.52);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  flex: 1;
+  min-width: 0;
 }
 
-.ps5-achv-meta {
-  font-size: 10.5px;
-  color: rgba(255, 255, 255, 0.48);
-  display: flex;
-  justify-content: space-between;
+.ps5-achv-detail::before {
+  content: "— ";
+  color: rgba(255, 255, 255, 0.28);
+}
+
+.ps5-achv-grade-cell {
+  display: inline-flex;
+  align-items: center;
   gap: 8px;
+  font-size: 13px;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.88);
+  white-space: nowrap;
+}
+
+.ps5-achv-cup-svg svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+
+.ps5-achv-grade-cell.is-platinum { color: #bae6fd; }
+.ps5-achv-grade-cell.is-gold { color: #fde68a; }
+.ps5-achv-grade-cell.is-silver { color: #e2e8f0; }
+.ps5-achv-grade-cell.is-bronze { color: #fed7aa; }
+
+.ps5-achv-date-cell {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.55);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.ps5-achv-empty {
+  padding: 40px 20px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 14px;
+}
+
+.ps5-achv-more-wrap {
+  display: flex;
+  justify-content: center;
+  padding-top: 4px;
+  flex-shrink: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -17391,7 +17735,8 @@ body.view-youtube .ps5-bg-vignette {
   .ps5-activity-bottom.is-switching-prev,
   .ps5-rc-card.is-entering,
   .ps5-rc-card.is-entering-next,
-  .ps5-rc-card.is-entering-prev {
+  .ps5-rc-card.is-entering-prev,
+  .ps5-achv-item.is-row-enter {
     animation: none !important;
   }
   .ps5-activity-dot,
@@ -17399,12 +17744,62 @@ body.view-youtube .ps5-bg-vignette {
   .ps5-rc-arrow,
   .ps5-rc-mini,
   .ps5-rc-cup-box,
-  .modal-rc-backdrop {
+  .modal-rc-backdrop,
+  .ps5-achv-video-backdrop,
+  .ps5-achv-item,
+  .ps5-achv-game-logo,
+  .ps5-achv-icon,
+  .ps5-achv-filter-btn {
     transition: none !important;
   }
 }
 
+@media (max-width: 980px) {
+  .ps5-achv-ps5-header {
+    flex-wrap: wrap;
+    gap: 14px;
+    padding-right: 46px;
+  }
+  .ps5-achv-h-cups {
+    margin-left: 0;
+  }
+  .ps5-achv-item {
+    grid-template-columns: 160px minmax(0, 1fr) 92px;
+    gap: 12px;
+    padding: 9px 12px;
+  }
+  .ps5-achv-date-cell {
+    display: none;
+  }
+}
+
 @media (max-width: 760px) {
+  .modal-card.is-achv-ps5-modal {
+    padding: 18px 14px 16px;
+  }
+  .ps5-achv-item {
+    grid-template-columns: 118px minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 8px 10px;
+  }
+  .ps5-achv-game-logo {
+    width: 30px;
+    height: 22px;
+  }
+  .ps5-achv-plat-chip,
+  .ps5-achv-detail,
+  .ps5-achv-grade-lbl,
+  .ps5-achv-date-cell {
+    display: none;
+  }
+  .ps5-achv-main-cell {
+    padding-left: 10px;
+    gap: 8px;
+  }
+  .ps5-achv-name {
+    max-width: 100%;
+    font-size: 13px;
+  }
   .ps5-rc-stage {
     grid-template-columns: 1fr;
   }

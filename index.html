@@ -28,7 +28,7 @@
   <link rel="dns-prefetch" href="https://www.twitch.tv" />
   <link rel="dns-prefetch" href="https://player.twitch.tv" />
   <link rel="dns-prefetch" href="https://decapi.me" />
-  <link rel="stylesheet" href="css/style.css?v=20261202_tc_ps5" />
+  <link rel="stylesheet" href="css/style.css?v=20261202_achv_ps5_video" />
   <script>
     window.requestIdleCallback = window.requestIdleCallback || function(cb) {
       return setTimeout(function() {
@@ -1086,6 +1086,10 @@
   <div id="modalOverlay" class="ps5-overlay" role="dialog" aria-modal="true" aria-hidden="true">
     <div class="modal-card">
       <div id="modalRcBackdrop" class="modal-rc-backdrop" aria-hidden="true"></div>
+      <div id="modalAchvVideoBackdrop" class="ps5-achv-video-backdrop" aria-hidden="true">
+        <video id="modalAchvBgVideo" class="ps5-achv-video" loop muted playsinline preload="none"></video>
+        <div class="ps5-achv-video-scrim"></div>
+      </div>
       <button id="modalCloseBtn" class="ps5-close-circle modal-close-pos" type="button" aria-label="Закрыть окно">×</button>
       <span id="modalTag" class="modal-tag">PLAYSTATION®5</span>
       <h2 id="modalTitle" class="modal-title" style="display: none;">Информация</h2>
@@ -1956,6 +1960,6 @@
       document.getElementById('btnOpenFriendRequests')?.addEventListener('click', (e) => { e.stopPropagation(); openReq(); });
     });
   </script>
-  <script type="module" src="js/app.js?v=20261202_tc_ps5"></script>
+  <script type="module" src="js/app.js?v=20261202_achv_ps5_video"></script>
 </body>
 </html>

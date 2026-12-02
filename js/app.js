@@ -1988,15 +1988,29 @@ function renderSettingsDetail(secId) {
 // ============================================================
 // Universal Modals (PSN Telemetry, Brawl Stars, Library, Portfolio)
 // ============================================================
-function openModal({ tag, title, subtitle, content, actions = [], isWide = false, rcBackdrop = "" }) {
+function openModal({ tag, title, subtitle, content, actions = [], isWide = false, rcBackdrop = "", achvVideoBg = false }) {
   closeControlCenter();
   const overlay = $("#modalOverlay");
   const card = overlay.querySelector(".modal-card");
   card.classList.toggle("wide", !!isWide);
   card.classList.toggle("is-rc-modal", Boolean(rcBackdrop));
+  card.classList.toggle("is-achv-ps5-modal", Boolean(achvVideoBg));
+  if (!achvVideoBg) card.classList.remove("ultra-wide");
   const rcBg = $("#modalRcBackdrop");
   if (rcBg) {
     rcBg.style.backgroundImage = rcBackdrop ? `url('${rcBackdrop}')` : "";
+  }
+  const achvVideo = $("#modalAchvBgVideo");
+  if (achvVideo) {
+    if (achvVideoBg) {
+      if (!achvVideo.dataset.loaded) {
+        achvVideo.src = "assets/video123.mp4";
+        achvVideo.dataset.loaded = "1";
+      }
+      achvVideo.play().catch(() => {});
+    } else {
+      achvVideo.pause();
+    }
   }
 
   const tagEl = $("#modalTag");
@@ -2060,9 +2074,11 @@ function closeModal() {
   overlay.classList.remove("active");
   overlay.setAttribute("aria-hidden", "true");
   const card = overlay.querySelector(".modal-card");
-  card?.classList.remove("is-rc-modal");
+  card?.classList.remove("is-rc-modal", "is-achv-ps5-modal", "ultra-wide");
   const rcBg = $("#modalRcBackdrop");
   if (rcBg) rcBg.style.backgroundImage = "";
+  const achvVideo = $("#modalAchvBgVideo");
+  if (achvVideo) achvVideo.pause();
   const titleEl = $("#modalTitle");
   if (titleEl) {
     titleEl.style.display = "none";
@@ -3529,10 +3545,21 @@ function renderWelcomeTrophyProgressWidget() {
   }
 }
 
+function isBrawlOrBrowserTitle(item, gamesById) {
+  const commId = String(item?.npCommunicationId || "");
+  if (!commId && /brawl/i.test(String(item?.gameTitle || ""))) return true;
+  if (commId === "NPWR_BRAWL_STARS_2RGUQJQ0R" || /brawl/i.test(commId)) return true;
+  const g = gamesById?.get(commId);
+  if (g && g.isBrowserGame) return true;
+  if (/brawl\s*stars/i.test(String(item?.gameTitle || g?.titleName || ""))) return true;
+  return false;
+}
+
 async function ensureAllEarnedAchievementsLoaded() {
   const data = psnService.getData();
-  const games = (data.games || []).filter((g) => !g.isBrowserGame);
-  const sig = `${data.profile?.lastSyncAt || ""}|${games.length}|${data.recentTrophies?.length || 0}`;
+  const games = (data.games || []).filter((g) => g && !g.isBrowserGame);
+  const gamesById = new Map(games.map((g) => [g.npCommunicationId, g]));
+  const sig = `psn_only|${data.profile?.lastSyncAt || ""}|${games.length}|${data.recentTrophies?.length || 0}`;
   if (_achvAllCacheSig === sig && _achvAllCacheList.length > 0) {
     return _achvAllCacheList;
   }
@@ -3555,8 +3582,10 @@ async function ensureAllEarnedAchievementsLoaded() {
     const pushItem = (t, fallbackCommId = "", fallbackTitle = "") => {
       if (!t || t.earned === false) return;
       const commId = t.npCommunicationId || fallbackCommId || "";
+      if (isBrawlOrBrowserTitle({ ...t, npCommunicationId: commId }, gamesById)) return;
       const key = `${commId}::${t.trophyId || t.trophyName || ""}`;
       if (byKey.has(key)) return;
+      const gameObj = gamesById.get(commId);
       byKey.set(key, {
         trophyId: t.trophyId,
         trophyType: String(t.trophyType || "bronze").toLowerCase(),
@@ -3564,7 +3593,9 @@ async function ensureAllEarnedAchievementsLoaded() {
         trophyDetail: t.trophyDetail || "",
         trophyIconUrl: t.trophyIconUrl || "",
         earnedDateTime: t.earnedDateTime || null,
-        gameTitle: t.gameTitle || fallbackTitle || "PlayStation",
+        gameTitle: gameObj?.titleName || t.gameTitle || fallbackTitle || "PlayStation",
+        gameIconUrl: gameObj?.titleIconUrl || gameObj?.trophyTitleIconUrl || "assets/covers/gta_vc.jpg",
+        platform: gameObj?.platform || "PS5",
         npCommunicationId: commId
       });
     };
@@ -3591,25 +3622,49 @@ async function ensureAllEarnedAchievementsLoaded() {
   return _achvLoadingPromise;
 }
 
-function openAllAchievementsModal(options = {}) {
-  const isRu = state.lang === "ru";
-  if (!options.silent) {
-    SoundEngine.openDialog();
-    state.achvLimit = 60;
+function getPsnOnlyHeaderSummary(data) {
+  const games = (data?.games || []).filter((g) => g && !g.isBrowserGame);
+  const rawProf = psnService.profile || {};
+  let platinum = Number(rawProf.platinum || 0);
+  let gold = Number(rawProf.gold || 0);
+  let silver = Number(rawProf.silver || 0);
+  let bronze = Number(rawProf.bronze || 0);
+  if (platinum + gold + silver + bronze === 0) {
+    games.forEach((g) => {
+      const e = g.earnedTrophies || {};
+      platinum += Number(e.platinum || 0);
+      gold += Number(e.gold || 0);
+      silver += Number(e.silver || 0);
+      bronze += Number(e.bronze || 0);
+    });
   }
+  const total = platinum + gold + silver + bronze;
+  const level = Number(rawProf.trophyLevel || data?.summary?.trophyLevel || 200);
+  return { platinum, gold, silver, bronze, total, level };
+}
 
-  const { recentTrophies, summary } = psnService.getData();
-  const baseList = _achvAllCacheList.length > 0 ? _achvAllCacheList : (recentTrophies || []);
+function buildAchvListAndControlsHtml(isRu) {
+  const data = psnService.getData();
+  const games = (data.games || []).filter((g) => g && !g.isBrowserGame);
+  const gamesById = new Map(games.map((g) => [g.npCommunicationId, g]));
+
+  const psnRecent = (data.recentTrophies || [])
+    .filter((t) => !isBrawlOrBrowserTitle(t, gamesById))
+    .map((t) => {
+      const g = gamesById.get(t.npCommunicationId);
+      return {
+        ...t,
+        gameTitle: g?.titleName || t.gameTitle || "PlayStation",
+        gameIconUrl: g?.titleIconUrl || g?.trophyTitleIconUrl || "assets/covers/gta_vc.jpg",
+        platform: g?.platform || "PS5"
+      };
+    });
+
+  const baseList = _achvAllCacheList.length > 0 ? _achvAllCacheList : psnRecent;
   const filterGrade = state.achvFilter || "all";
   const q = (state.achvSearch || "").trim().toLowerCase();
 
-  let list = baseList.filter((item) => {
-    if (state.achvScope === "recent") {
-      return (recentTrophies || []).some((rt) => rt.trophyName === item.trophyName && rt.gameTitle === item.gameTitle);
-    }
-    return true;
-  });
-
+  let list = baseList.filter((it) => !isBrawlOrBrowserTitle(it, gamesById));
   if (filterGrade !== "all") {
     list = list.filter((it) => String(it.trophyType || "bronze").toLowerCase() === filterGrade);
   }
@@ -3632,70 +3687,72 @@ function openAllAchievementsModal(options = {}) {
     { id: "bronze", label: isRu ? "Бронза" : "Bronze" }
   ];
 
-  const html = `
-    <div class="ps5-achv-shell" id="ps5AchvShell">
-      <div class="ps5-achv-toolbar">
-        <div class="ps5-achv-filters">
-          ${filterButtons.map((f) => `
-            <button type="button" class="ps5-mg-tab${filterGrade === f.id ? " active" : ""}" data-achv-grade="${f.id}">${f.label}</button>
-          `).join("")}
-        </div>
-        <input type="search" id="inputAchvSearch" class="ps5-achv-search" value="${escapeHtml(state.achvSearch || "")}" placeholder="${isRu ? "Поиск достижения или игры..." : "Search achievement or game..."}" autocomplete="off" />
-      </div>
+  const psnStats = getPsnOnlyHeaderSummary(data);
 
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:12px; color:rgba(255,255,255,0.62);">
-        <span>${isRu ? `Показано: ${visibleList.length} из ${list.length} · Всего на аккаунте: ${summary?.totalTrophies || 0}` : `Showing ${visibleList.length} of ${list.length} · Total: ${summary?.totalTrophies || 0}`}</span>
-        <span id="achvLoadStatus">${_achvAllCacheList.length > 0 ? (isRu ? "Загружены все игры" : "All games loaded") : (isRu ? "Загрузка достижений из игр..." : "Loading all game achievements...")}</span>
+  return `
+    <div class="ps5-achv-toolbar">
+      <div class="ps5-achv-filters">
+        ${filterButtons.map((f) => `
+          <button type="button" class="ps5-achv-filter-btn${filterGrade === f.id ? " is-active" : ""}" data-achv-grade="${f.id}">${f.label}</button>
+        `).join("")}
       </div>
-
-      <div class="ps5-achv-grid" id="ps5AchvGrid">
-        ${visibleList.length > 0
-          ? visibleList.map((it, idx) => {
-              const g = String(it.trophyType || "bronze").toLowerCase();
-              const gLbl = getGradeLabel(g, isRu);
-              const dt = formatShortActivityDate(it.earnedDateTime, isRu);
-              return `
-                <button type="button" class="ps5-achv-item" data-comm-id="${escapeHtml(it.npCommunicationId || "")}">
-                  <img src="${escapeHtml(it.trophyIconUrl || "assets/covers/gta_vc.jpg")}" alt="" loading="${idx < 16 ? "eager" : "lazy"}" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/covers/gta_vc.jpg'" />
-                  <div class="ps5-achv-info">
-                    <div class="ps5-achv-name-row">
-                      <span class="ps5-achv-name">${escapeHtml(it.trophyName)}</span>
-                      <span class="ps5-achv-grade is-${g}">${escapeHtml(gLbl)}</span>
-                    </div>
-                    ${it.trophyDetail ? `<div class="ps5-achv-detail">${escapeHtml(it.trophyDetail)}</div>` : ""}
-                    <div class="ps5-achv-meta">
-                      <span>${escapeHtml(it.gameTitle)}</span>
-                      <span>${escapeHtml(dt)}</span>
-                    </div>
-                  </div>
-                </button>
-              `;
-            }).join("")
-          : `<div style="grid-column:1/-1; padding:28px; text-align:center; color:rgba(255,255,255,0.5); font-size:13px;">${isRu ? "Достижения не найдены" : "No achievements found"}</div>`}
+      <div class="ps5-achv-toolbar-right">
+        <span class="ps5-achv-status-text" id="achvLoadStatus">${_achvAllCacheList.length > 0 ? (isRu ? `Показано ${visibleList.length} из ${psnStats.total}` : `${visibleList.length} / ${psnStats.total}`) : (isRu ? "Загрузка игр PSN..." : "Loading PSN...")}</span>
+        <input type="search" id="inputAchvSearch" class="ps5-achv-search" value="${escapeHtml(state.achvSearch || "")}" placeholder="${isRu ? "Поиск ачивки или игры..." : "Search trophy or game..."}" autocomplete="off" />
       </div>
-
-      ${hasMore ? `<div style="display:flex; justify-content:center;"><button type="button" class="ps5-btn-sec ps5-btn-sec--sm" id="btnAchvShowMore">${isRu ? `Показать ещё (${list.length - visibleList.length})` : `Show more (${list.length - visibleList.length})`}</button></div>` : ""}
     </div>
+
+    <div class="ps5-achv-grid" id="ps5AchvGrid">
+      ${visibleList.length > 0
+        ? visibleList.map((it, idx) => {
+            const g = String(it.trophyType || "bronze").toLowerCase();
+            const gLbl = getGradeLabel(g, isRu);
+            const dt = formatShortActivityDate(it.earnedDateTime, isRu);
+            const gameLogo = it.gameIconUrl || "assets/covers/gta_vc.jpg";
+            const trophyIcon = it.trophyIconUrl || gameLogo;
+            const platRaw = String(it.platform || "PS5").trim();
+            const platCls = /^ps4$/i.test(platRaw) ? "is-ps4" : "is-ps5";
+            const staggerAttr = idx < 18 ? `style="--achv-i:${idx}"` : "";
+            return `
+              <button type="button" class="ps5-achv-item${idx === 0 ? " is-ps5-focus" : ""}${idx < 18 ? " is-row-enter" : ""}" data-comm-id="${escapeHtml(it.npCommunicationId || "")}" ${staggerAttr}>
+                <span class="ps5-achv-game-cell" title="${escapeHtml(it.gameTitle)}">
+                  <img class="ps5-achv-game-logo" src="${escapeHtml(gameLogo)}" alt="" loading="${idx < 16 ? "eager" : "lazy"}" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/covers/gta_vc.jpg'" />
+                  <span class="ps5-achv-game-meta">
+                    <span class="ps5-achv-game-name">${escapeHtml(it.gameTitle)}</span>
+                    <span class="ps5-achv-plat-chip ${platCls}">${escapeHtml(platRaw)}</span>
+                  </span>
+                </span>
+                <span class="ps5-achv-main-cell">
+                  <img class="ps5-achv-icon" src="${escapeHtml(trophyIcon)}" alt="" loading="${idx < 16 ? "eager" : "lazy"}" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/covers/gta_vc.jpg'" />
+                  <span class="ps5-achv-text-line">
+                    <span class="ps5-achv-name">${escapeHtml(it.trophyName)}</span>
+                    ${it.trophyDetail ? `<span class="ps5-achv-detail">${escapeHtml(it.trophyDetail)}</span>` : ""}
+                  </span>
+                </span>
+                <span class="ps5-achv-grade-cell is-${g}">
+                  <span class="ps5-achv-cup-svg">${PS5Icons.trophyCup3D(g)}</span>
+                  <span class="ps5-achv-grade-lbl">${escapeHtml(gLbl)}</span>
+                </span>
+                <span class="ps5-achv-date-cell">${escapeHtml(dt)}</span>
+              </button>
+            `;
+          }).join("")
+        : `<div class="ps5-achv-empty">${isRu ? "Достижения не найдены" : "No achievements found"}</div>`}
+    </div>
+
+    ${hasMore ? `<div class="ps5-achv-more-wrap"><button type="button" class="ps5-btn-sec ps5-btn-sec--sm" id="btnAchvShowMore">${isRu ? `Показать ещё (${list.length - visibleList.length})` : `Show more (${list.length - visibleList.length})`}</button></div>` : ""}
   `;
+}
 
-  openModal({
-    tag: "PSN ACHIEVEMENTS",
-    title: isRu ? "Достижения PlayStation Network" : "PlayStation Network Achievements",
-    subtitle: isRu ? "Последние и все заработанные призы аккаунта" : "Recent and all earned account trophies",
-    content: html,
-    isWide: true,
-    actions: [
-      { text: isRu ? "Коллекция игр" : "All Games", primary: true, action: "modal:trophy_collection" }
-    ]
-  });
+function bindAchvModalEvents() {
+  const modal = $("#modalOverlay");
+  if (!modal) return;
 
-  const cardEl = $("#modalOverlay .modal-card");
-  if (cardEl) cardEl.classList.add("ultra-wide");
-
-  $("#modalOverlay")?.querySelectorAll("[data-achv-grade]").forEach((btn) => {
+  modal.querySelectorAll("[data-achv-grade]").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.achvFilter = btn.dataset.achvGrade || "all";
       state.achvLimit = 60;
+      SoundEngine.focusMove();
       openAllAchievementsModal({ silent: true });
     });
   });
@@ -3716,10 +3773,15 @@ function openAllAchievementsModal(options = {}) {
 
   $("#btnAchvShowMore")?.addEventListener("click", () => {
     state.achvLimit = (state.achvLimit || 60) + 80;
+    SoundEngine.focusMove();
     openAllAchievementsModal({ silent: true });
   });
 
-  $("#ps5AchvGrid")?.querySelectorAll("[data-comm-id]").forEach((card) => {
+  const rows = [...modal.querySelectorAll("#ps5AchvGrid .ps5-achv-item")];
+  const setFocus = (target) => rows.forEach((r) => r.classList.toggle("is-ps5-focus", r === target));
+  rows.forEach((card) => {
+    card.addEventListener("mouseenter", () => setFocus(card));
+    card.addEventListener("focus", () => setFocus(card));
     card.addEventListener("click", () => {
       const cid = card.dataset.commId;
       if (cid) {
@@ -3728,6 +3790,69 @@ function openAllAchievementsModal(options = {}) {
       }
     });
   });
+}
+
+function openAllAchievementsModal(options = {}) {
+  const isRu = state.lang === "ru";
+  if (!options.silent) {
+    SoundEngine.openDialog();
+    state.achvLimit = 60;
+  }
+
+  const existingDynamic = $("#ps5AchvDynamic");
+  if (existingDynamic && $("#modalOverlay")?.classList.contains("active") && $("#ps5AchvShell")) {
+    existingDynamic.innerHTML = buildAchvListAndControlsHtml(isRu);
+    bindAchvModalEvents();
+    return;
+  }
+
+  const data = psnService.getData();
+  const psnStats = getPsnOnlyHeaderSummary(data);
+
+  const html = `
+    <div class="ps5-achv-shell" id="ps5AchvShell">
+      <div class="ps5-achv-ps5-header">
+        <div class="ps5-achv-h-title">${isRu ? "Достижения PS5" : "PS5 Achievements"}</div>
+        <div class="ps5-achv-h-level">
+          <span class="tc-ps5-shield" aria-hidden="true">
+            <svg viewBox="0 0 36 38" width="28" height="30" fill="none">
+              <path d="M18 2L32 7.5V19C32 27.6 25.8 33.8 18 36.5C10.2 33.8 4 27.6 4 19V7.5L18 2Z" fill="#94a3b8" fill-opacity="0.35" stroke="rgba(255,255,255,0.45)" stroke-width="1.3"/>
+              <path d="M13 13H23V16.8C23 19.6 20.8 21.8 18 21.8C15.2 21.8 13 19.6 13 16.8V13ZM17 21.8H19V25.5H21.5V27.5H14.5V25.5H17V21.8Z" fill="#e2e8f0" />
+            </svg>
+          </span>
+          <span class="ps5-achv-h-lvlnum">${psnStats.level}</span>
+        </div>
+        <div class="ps5-achv-h-total">
+          <span class="ps5-achv-h-lbl">${isRu ? "Всего PSN" : "Total PSN"}</span>
+          <span class="ps5-achv-h-totnum">${psnStats.total}</span>
+        </div>
+        <div class="ps5-achv-h-cups">
+          <span class="ps5-achv-h-cup">${PS5Icons.trophyCup3D("platinum")}<span>${psnStats.platinum}</span></span>
+          <span class="ps5-achv-h-cup">${PS5Icons.trophyCup3D("gold")}<span>${psnStats.gold}</span></span>
+          <span class="ps5-achv-h-cup">${PS5Icons.trophyCup3D("silver")}<span>${psnStats.silver}</span></span>
+          <span class="ps5-achv-h-cup">${PS5Icons.trophyCup3D("bronze")}<span>${psnStats.bronze}</span></span>
+        </div>
+      </div>
+
+      <div id="ps5AchvDynamic" class="ps5-achv-dynamic">
+        ${buildAchvListAndControlsHtml(isRu)}
+      </div>
+    </div>
+  `;
+
+  openModal({
+    tag: "",
+    title: "",
+    subtitle: "",
+    content: html,
+    isWide: true,
+    achvVideoBg: true,
+    actions: [
+      { text: isRu ? "Коллекция игр" : "All Games", primary: true, action: "modal:trophy_collection" }
+    ]
+  });
+
+  bindAchvModalEvents();
 
   if (_achvAllCacheList.length === 0) {
     ensureAllEarnedAchievementsLoaded().then(() => {
