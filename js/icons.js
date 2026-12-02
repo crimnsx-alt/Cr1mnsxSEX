@@ -119,7 +119,7 @@ export const PS5Icons = {
   youtubeTile: `<svg viewBox="0 0 44 44" width="32" height="32" aria-hidden="true"><rect x="6" y="11" width="32" height="22" rx="6" fill="#ff0000"/><polygon points="18,16 29,22 18,28" fill="#ffffff"/></svg>`,
 
   get twitchTile() {
-    return `<img src="assets/covers/twitch.png" alt="Twitch" style="width:100%; height:100%; object-fit:cover; display:block;" loading="eager" decoding="async" />`;
+    return `<img src="assets/covers/twitch.png?v=20261202_tw2" alt="Twitch" class="ps5-tile-twitch-icon" width="24" height="24" loading="eager" decoding="async" />`;
   },
 
   get brawlStarsTile() {

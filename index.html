@@ -19,8 +19,8 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" /></noscript>
   <link rel="preload" as="image" href="assets/bg_monica.jpg" fetchpriority="high" />
   <link rel="preload" as="fetch" href="data/psn-trophies.json" crossorigin />
-  <link rel="modulepreload" href="js/data.js?v=20261202_act_clean" />
-  <link rel="modulepreload" href="js/icons.js" />
+  <link rel="modulepreload" href="js/data.js?v=20261202_tw" />
+  <link rel="modulepreload" href="js/icons.js?v=20261202_tw" />
   <link rel="modulepreload" href="js/psn-service.js?v=20261202_act_clean" />
   <link rel="modulepreload" href="js/brawl-service.js?v=20261202_act_clean" />
   <link rel="modulepreload" href="js/youtube-service.js?v=20261125_fast_v2" />
@@ -28,7 +28,7 @@
   <link rel="dns-prefetch" href="https://www.twitch.tv" />
   <link rel="dns-prefetch" href="https://player.twitch.tv" />
   <link rel="dns-prefetch" href="https://decapi.me" />
-  <link rel="stylesheet" href="css/style.css?v=20261202_achv_ps5_video" />
+  <link rel="stylesheet" href="css/style.css?v=20261202_tw" />
   <script>
     window.requestIdleCallback = window.requestIdleCallback || function(cb) {
       return setTimeout(function() {
@@ -496,7 +496,7 @@
         <div class="ps5-twitch-control-bar">
           <div class="twitch-cb-left">
             <span class="twitch-live-brand-badge">
-              <img src="assets/covers/twitch.png" alt="Twitch" width="15" height="15" style="width:15px; height:15px; border-radius:4px; object-fit:cover; display:block;" />
+              <img src="assets/covers/twitch.png?v=20261202_tw2" alt="Twitch" width="15" height="15" style="width:15px; height:15px; border-radius:4px; object-fit:contain; display:block;" />
               <span>TWITCH BROADCAST STUDIO</span>
             </span>
             <div class="twitch-cb-live-pill">
@@ -1693,7 +1693,7 @@
         <div class="tc-top-brand">
           <div class="twitch-brand-tag-row">
             <span class="twitch-brand-tag">
-              <img src="assets/covers/twitch.png" alt="Twitch" width="15" height="15" style="width:15px; height:15px; border-radius:4px; object-fit:cover; display:block;" />
+              <img src="assets/covers/twitch.png?v=20261202_tw2" alt="Twitch" width="15" height="15" style="width:15px; height:15px; border-radius:4px; object-fit:contain; display:block;" />
               PLAYSTATION® BROADCAST
             </span>
             <span class="twitch-live-pill" id="twitchStatusBadge">
@@ -1960,6 +1960,6 @@
       document.getElementById('btnOpenFriendRequests')?.addEventListener('click', (e) => { e.stopPropagation(); openReq(); });
     });
   </script>
-  <script type="module" src="js/app.js?v=20261202_achv_ps5_video"></script>
+  <script type="module" src="js/app.js?v=20261202_tw"></script>
 </body>
 </html>

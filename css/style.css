@@ -7960,6 +7960,13 @@ button:active:not(:disabled),
   transform: scale(1.06);
 }
 
+.ps5-tile-art img.ps5-tile-twitch-icon {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
+}
+
 .ps5-widget:not(.is-tilting):hover,
 .tc-game-card:not(.is-tilting):hover {
   transform: translateY(-4px);

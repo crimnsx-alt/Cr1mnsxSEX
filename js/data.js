@@ -4,7 +4,7 @@
  * Ready for custom content population (RU / EN).
  */
 
-import { PS5Icons } from "./icons.js";
+import { PS5Icons } from "./icons.js?v=20261202_tw";
 
 export const uiStrings = {
   ru: {
@@ -500,7 +500,7 @@ export const ribbonCatalog = {
       iconSvg: PS5Icons.twitchTile,
       bg: "assets/bg_twitch_squad_gta.jpg",
       fallbackBg: PS5Icons.makeSceneArt("slot-2", "TWITCH LIVE"),
-      thumb: "assets/covers/twitch.png",
+      thumb: "assets/covers/twitch.png?v=20261202_tw2",
       progressPct: 100,
       playTime: "Студия PS5",
       trophies: null,
