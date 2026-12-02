@@ -3352,6 +3352,25 @@ function buildRecentCarouselCardHtml(g, isRu, dir = 0) {
   `;
 }
 
+function syncRecentStripScroll(idx, smooth = true) {
+  const strip = $("#ps5RcMiniStrip");
+  if (!strip) return;
+  let activeBtn = null;
+  strip.querySelectorAll("[data-rc-idx]").forEach((btn) => {
+    const active = parseInt(btn.dataset.rcIdx, 10) === idx;
+    btn.classList.toggle("is-active", active);
+    if (active) activeBtn = btn;
+  });
+  if (activeBtn) {
+    const targetLeft = activeBtn.offsetLeft - (strip.clientWidth - activeBtn.clientWidth) / 2;
+    strip.scrollTo({ left: Math.max(0, targetLeft), behavior: smooth ? "smooth" : "auto" });
+  }
+  const card = $("#modalOverlay .modal-card");
+  if (card && card.scrollLeft !== 0) card.scrollLeft = 0;
+  const body = $("#modalBody");
+  if (body && body.scrollLeft !== 0) body.scrollLeft = 0;
+}
+
 function openRecentActivityCarouselModal(options = {}) {
   const isRu = state.lang === "ru";
   const recentGames = getRecentPlayedPsnGames(12);
@@ -3381,11 +3400,7 @@ function openRecentActivityCarouselModal(options = {}) {
     if (rcBg) rcBg.style.backgroundImage = `url('${coverUrl}')`;
     const wrap = $("#ps5RecentCarouselCardWrap");
     if (wrap) wrap.innerHTML = buildRecentCarouselCardHtml(g, isRu, dir);
-    $("#ps5RcMiniStrip")?.querySelectorAll("[data-rc-idx]").forEach((btn) => {
-      const active = parseInt(btn.dataset.rcIdx, 10) === idx;
-      btn.classList.toggle("is-active", active);
-      if (active) btn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-    });
+    syncRecentStripScroll(idx, true);
     return;
   }
 
@@ -3424,6 +3439,8 @@ function openRecentActivityCarouselModal(options = {}) {
       { text: isRu ? "Призы этой игры" : "Game Trophies", primary: true, action: "rc:active_game_trophies" }
     ]
   });
+
+  syncRecentStripScroll(idx, false);
 
   $("#btnRcPrev")?.addEventListener("click", () => stepWelcomeActivity(-1));
   $("#btnRcNext")?.addEventListener("click", () => stepWelcomeActivity(1));
