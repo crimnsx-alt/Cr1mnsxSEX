@@ -2000,7 +2000,12 @@ function openModal({ tag, title, subtitle, content, actions = [], isWide = false
   const card = overlay.querySelector(".modal-card");
   card.classList.toggle("wide", !!isWide);
 
-  $("#modalTag").textContent = tag || "PLAYSTATION®5";
+  const tagEl = $("#modalTag");
+  if (tagEl) {
+    const showTag = tag !== "" && tag !== false;
+    tagEl.textContent = showTag ? (tag || "PLAYSTATION®5") : "";
+    tagEl.style.display = showTag ? "block" : "none";
+  }
   const titleEl = $("#modalTitle");
   if (titleEl) {
     titleEl.textContent = title || "";
@@ -3148,7 +3153,7 @@ function openRemotePlayModal() {
 // Recent Played Games Carousel (15-min Auto-Rotation + Modal)
 // & Real PSN Achievements (Widget + All Achievements Modal)
 // ============================================================
-const ACTIVITY_ROTATE_INTERVAL_MS = 15 * 60 * 1000; // 15 minutes
+const ACTIVITY_ROTATE_INTERVAL_MS = 2800; // 2.8 seconds auto-rotation
 let activityRotateTimer = null;
 let _achvAllCacheSig = "";
 let _achvAllCacheList = [];
@@ -3193,7 +3198,21 @@ function renderWelcomeActivityWidget() {
   const dateText = formatShortActivityDate(game.lastUpdatedDateTime, isRu);
 
   const bgEl = $("#welcomeActivityBg");
-  if (bgEl) bgEl.style.backgroundImage = `url('${coverUrl}')`;
+  const changed = bgEl && bgEl.dataset.actBg !== coverUrl;
+  if (bgEl && changed) {
+    bgEl.dataset.actBg = coverUrl;
+    bgEl.style.backgroundImage = `url('${coverUrl}')`;
+    bgEl.classList.remove("is-switching");
+    void bgEl.offsetWidth;
+    bgEl.classList.add("is-switching");
+  }
+
+  const bottomEl = $("#welcomeActivityInner .ps5-activity-bottom");
+  if (bottomEl && changed) {
+    bottomEl.classList.remove("is-switching");
+    void bottomEl.offsetWidth;
+    bottomEl.classList.add("is-switching");
+  }
 
   const thumbEl = $("#welcomeActivityThumb");
   if (thumbEl && thumbEl.dataset.actSrc !== coverUrl) {
@@ -3231,6 +3250,7 @@ function renderWelcomeActivityWidget() {
 function resetActivityCarouselTimer() {
   if (activityRotateTimer) clearInterval(activityRotateTimer);
   activityRotateTimer = setInterval(() => {
+    if ($("#modalOverlay")?.classList.contains("active")) return;
     stepWelcomeActivity(1, { restartTimer: false, silentSound: true });
   }, ACTIVITY_ROTATE_INTERVAL_MS);
 }
@@ -3245,6 +3265,56 @@ function stepWelcomeActivity(delta, { restartTimer = true, silentSound = false }
     openRecentActivityCarouselModal({ index: state.activityCarouselIdx, silent: true });
   }
   if (restartTimer) resetActivityCarouselTimer();
+}
+
+function buildRecentCarouselCardHtml(g, isRu) {
+  const cover = g.titleIconUrl || g.trophyTitleIconUrl || "assets/covers/gta_vc.jpg";
+  const earned = g.earnedTrophies || { platinum: 0, gold: 0, silver: 0, bronze: 0 };
+  const pct = Math.max(0, Math.min(100, Number(g.progress) || 0));
+  const dateText = formatShortActivityDate(g.lastUpdatedDateTime, isRu);
+
+  return `
+    <div class="ps5-rc-card is-entering">
+      <div class="ps5-rc-card-bg" style="background-image:url('${escapeHtml(cover)}');"></div>
+      <div class="ps5-rc-cover-wrap">
+        <img src="${escapeHtml(cover)}" alt="${escapeHtml(g.titleName)}" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/covers/gta_vc.jpg'" />
+      </div>
+      <div class="ps5-rc-body">
+        <div class="ps5-rc-meta-row">
+          <span class="ps5-rc-platform">${escapeHtml(g.platform || "PS5")}</span>
+          <span class="ps5-rc-date">${escapeHtml(dateText)}</span>
+        </div>
+        <h3 class="ps5-rc-title">${escapeHtml(g.titleName)}</h3>
+        <div class="ps5-rc-progress-row">
+          <div class="ps5-rc-progress-top">
+            <span>${isRu ? "Прогресс трофеев" : "Trophy Progress"}</span>
+            <span class="ps5-rc-progress-pct">${pct}%</span>
+          </div>
+          <div class="ps5-rc-bar-track">
+            <div class="ps5-rc-bar-fill" style="width:${pct}%;"></div>
+          </div>
+        </div>
+        <div class="ps5-rc-cups-grid">
+          <div class="ps5-rc-cup-box">
+            <span class="ps5-rc-cup-icon">${PS5Icons.trophyCup3D("platinum")}</span>
+            <div><div class="ps5-rc-cup-num">${Number(earned.platinum || 0)}</div><div class="ps5-rc-cup-lbl">${isRu ? "Платина" : "Plat"}</div></div>
+          </div>
+          <div class="ps5-rc-cup-box">
+            <span class="ps5-rc-cup-icon">${PS5Icons.trophyCup3D("gold")}</span>
+            <div><div class="ps5-rc-cup-num">${Number(earned.gold || 0)}</div><div class="ps5-rc-cup-lbl">${isRu ? "Золото" : "Gold"}</div></div>
+          </div>
+          <div class="ps5-rc-cup-box">
+            <span class="ps5-rc-cup-icon">${PS5Icons.trophyCup3D("silver")}</span>
+            <div><div class="ps5-rc-cup-num">${Number(earned.silver || 0)}</div><div class="ps5-rc-cup-lbl">${isRu ? "Серебро" : "Silver"}</div></div>
+          </div>
+          <div class="ps5-rc-cup-box">
+            <span class="ps5-rc-cup-icon">${PS5Icons.trophyCup3D("bronze")}</span>
+            <div><div class="ps5-rc-cup-num">${Number(earned.bronze || 0)}</div><div class="ps5-rc-cup-lbl">${isRu ? "Бронза" : "Bronze"}</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
 }
 
 function openRecentActivityCarouselModal(options = {}) {
@@ -3266,53 +3336,24 @@ function openRecentActivityCarouselModal(options = {}) {
     return openTrophyCollectionModal();
   }
 
-  const cover = g.titleIconUrl || g.trophyTitleIconUrl || "assets/covers/gta_vc.jpg";
-  const earned = g.earnedTrophies || { platinum: 0, gold: 0, silver: 0, bronze: 0 };
-  const pct = Math.max(0, Math.min(100, Number(g.progress) || 0));
-  const dateText = formatShortActivityDate(g.lastUpdatedDateTime, isRu);
+  const existingShell = $("#ps5RecentCarouselShell");
+  if (existingShell && $("#modalOverlay")?.classList.contains("active")) {
+    const wrap = $("#ps5RecentCarouselCardWrap");
+    if (wrap) wrap.innerHTML = buildRecentCarouselCardHtml(g, isRu);
+    $("#ps5RcMiniStrip")?.querySelectorAll("[data-rc-idx]").forEach((btn) => {
+      const active = parseInt(btn.dataset.rcIdx, 10) === idx;
+      btn.classList.toggle("is-active", active);
+      if (active) btn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    });
+    return;
+  }
 
   const html = `
     <div class="ps5-rc-shell" id="ps5RecentCarouselShell">
       <div class="ps5-rc-stage">
         <button type="button" class="ps5-rc-arrow" id="btnRcPrev" aria-label="${isRu ? "Предыдущая игра" : "Previous game"}">‹</button>
-        <div class="ps5-rc-card">
-          <div class="ps5-rc-cover-wrap">
-            <img src="${escapeHtml(cover)}" alt="${escapeHtml(g.titleName)}" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/covers/gta_vc.jpg'" />
-          </div>
-          <div class="ps5-rc-body">
-            <div class="ps5-rc-badges">
-              <span class="ps5-rc-platform">${escapeHtml(g.platform || "PS5")}</span>
-              <span class="ps5-rc-index-pill">${isRu ? "Авто-смена 15 мин" : "Auto 15m"}</span>
-            </div>
-            <h3 class="ps5-rc-title">${escapeHtml(g.titleName)}</h3>
-            <div class="ps5-rc-progress-row">
-              <div class="ps5-rc-progress-top">
-                <span>${isRu ? "Заработанные трофеи" : "Earned Trophies"}</span>
-                <span>${pct}% · ${escapeHtml(dateText)}</span>
-              </div>
-              <div class="ps5-rc-bar-track">
-                <div class="ps5-rc-bar-fill" style="width:${pct}%;"></div>
-              </div>
-            </div>
-            <div class="ps5-rc-cups-grid">
-              <div class="ps5-rc-cup-box">
-                <span class="ps5-rc-cup-icon">${PS5Icons.trophyCup3D("platinum")}</span>
-                <div><div class="ps5-rc-cup-num">${Number(earned.platinum || 0)}</div><div class="ps5-rc-cup-lbl">${isRu ? "Платина" : "Plat"}</div></div>
-              </div>
-              <div class="ps5-rc-cup-box">
-                <span class="ps5-rc-cup-icon">${PS5Icons.trophyCup3D("gold")}</span>
-                <div><div class="ps5-rc-cup-num">${Number(earned.gold || 0)}</div><div class="ps5-rc-cup-lbl">${isRu ? "Золото" : "Gold"}</div></div>
-              </div>
-              <div class="ps5-rc-cup-box">
-                <span class="ps5-rc-cup-icon">${PS5Icons.trophyCup3D("silver")}</span>
-                <div><div class="ps5-rc-cup-num">${Number(earned.silver || 0)}</div><div class="ps5-rc-cup-lbl">${isRu ? "Серебро" : "Silver"}</div></div>
-              </div>
-              <div class="ps5-rc-cup-box">
-                <span class="ps5-rc-cup-icon">${PS5Icons.trophyCup3D("bronze")}</span>
-                <div><div class="ps5-rc-cup-num">${Number(earned.bronze || 0)}</div><div class="ps5-rc-cup-lbl">${isRu ? "Бронза" : "Bronze"}</div></div>
-              </div>
-            </div>
-          </div>
+        <div class="ps5-rc-card-wrap" id="ps5RecentCarouselCardWrap">
+          ${buildRecentCarouselCardHtml(g, isRu)}
         </div>
         <button type="button" class="ps5-rc-arrow" id="btnRcNext" aria-label="${isRu ? "Следующая игра" : "Next game"}">›</button>
       </div>
@@ -3332,14 +3373,13 @@ function openRecentActivityCarouselModal(options = {}) {
   `;
 
   openModal({
-    tag: "RECENT ACTIVITY",
+    tag: "",
     title: isRu ? "Последние игры в PSN" : "Recent PSN Games",
-    subtitle: isRu ? "Недавняя игровая активность · перелистывание каждые 15 минут" : "Recent play history · auto-rotates every 15 min",
+    subtitle: "",
     content: html,
     isWide: true,
     actions: [
-      { text: isRu ? "Призы этой игры" : "Game Trophies", primary: true, action: `rc:game_trophies:${g.npCommunicationId}` },
-      { text: isRu ? "Следующая игра" : "Next Game", primary: false, action: "rc:next_game" }
+      { text: isRu ? "Призы этой игры" : "Game Trophies", primary: true, action: "rc:active_game_trophies" }
     ]
   });
 
@@ -4280,12 +4320,17 @@ function handleAction(action) {
     }, 120);
     return;
   }
+  if (action === "rc:active_game_trophies") {
+    const recentGames = getRecentPlayedPsnGames(12);
+    const active = recentGames[state.activityCarouselIdx] || recentGames[0];
+    closeModal();
+    return active?.npCommunicationId ? openGameTrophiesDetail(active.npCommunicationId) : openTrophyCollectionModal();
+  }
   if (action.startsWith("rc:game_trophies:")) {
     const cid = action.slice("rc:game_trophies:".length);
     closeModal();
     return openGameTrophiesDetail(cid);
   }
-  if (action === "rc:next_game") return stepWelcomeActivity(1);
   if (action === "modal:trophy_collection" || action === "modal:trophies") return openTrophyCollectionModal();
   if (action === "modal:psn_sync_details") return openPsnSyncDetailsModal();
   if (action === "modal:psn_json_import") return openPsnJsonImportModal();
