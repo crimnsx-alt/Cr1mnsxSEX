@@ -1994,11 +1994,16 @@ function renderSettingsDetail(secId) {
 // ============================================================
 // Universal Modals (PSN Telemetry, Brawl Stars, Library, Portfolio)
 // ============================================================
-function openModal({ tag, title, subtitle, content, actions = [], isWide = false }) {
+function openModal({ tag, title, subtitle, content, actions = [], isWide = false, rcBackdrop = "" }) {
   closeControlCenter();
   const overlay = $("#modalOverlay");
   const card = overlay.querySelector(".modal-card");
   card.classList.toggle("wide", !!isWide);
+  card.classList.toggle("is-rc-modal", Boolean(rcBackdrop));
+  const rcBg = $("#modalRcBackdrop");
+  if (rcBg) {
+    rcBg.style.backgroundImage = rcBackdrop ? `url('${rcBackdrop}')` : "";
+  }
 
   const tagEl = $("#modalTag");
   if (tagEl) {
@@ -2060,6 +2065,10 @@ function closeModal() {
   if (!overlay.classList.contains("active")) return;
   overlay.classList.remove("active");
   overlay.setAttribute("aria-hidden", "true");
+  const card = overlay.querySelector(".modal-card");
+  card?.classList.remove("is-rc-modal");
+  const rcBg = $("#modalRcBackdrop");
+  if (rcBg) rcBg.style.backgroundImage = "";
   const titleEl = $("#modalTitle");
   if (titleEl) {
     titleEl.style.display = "none";
@@ -3182,7 +3191,7 @@ function getRecentPlayedPsnGames(limit = 12) {
     .slice(0, limit);
 }
 
-function renderWelcomeActivityWidget() {
+function renderWelcomeActivityWidget(dir = 0) {
   const recentGames = getRecentPlayedPsnGames(12);
   if (recentGames.length === 0) return;
 
@@ -3196,22 +3205,23 @@ function renderWelcomeActivityWidget() {
   const earnedCount = Number(earned.bronze || 0) + Number(earned.silver || 0) + Number(earned.gold || 0) + Number(earned.platinum || 0);
   const pct = Math.max(0, Math.min(100, Number(game.progress) || 0));
   const dateText = formatShortActivityDate(game.lastUpdatedDateTime, isRu);
+  const dirClass = dir < 0 ? "is-switching-prev" : "is-switching-next";
 
   const bgEl = $("#welcomeActivityBg");
   const changed = bgEl && bgEl.dataset.actBg !== coverUrl;
   if (bgEl && changed) {
     bgEl.dataset.actBg = coverUrl;
     bgEl.style.backgroundImage = `url('${coverUrl}')`;
-    bgEl.classList.remove("is-switching");
+    bgEl.classList.remove("is-switching", "is-switching-next", "is-switching-prev");
     void bgEl.offsetWidth;
-    bgEl.classList.add("is-switching");
+    bgEl.classList.add("is-switching", dirClass);
   }
 
   const bottomEl = $("#welcomeActivityInner .ps5-activity-bottom");
   if (bottomEl && changed) {
-    bottomEl.classList.remove("is-switching");
+    bottomEl.classList.remove("is-switching", "is-switching-next", "is-switching-prev");
     void bottomEl.offsetWidth;
-    bottomEl.classList.add("is-switching");
+    bottomEl.classList.add("is-switching", dirClass);
   }
 
   const thumbEl = $("#welcomeActivityThumb");
@@ -3243,7 +3253,31 @@ function renderWelcomeActivityWidget() {
   if (dotsEl) {
     const dotCount = Math.min(recentGames.length, 6);
     const activeDot = safeIdx % dotCount;
-    dotsEl.innerHTML = Array.from({ length: dotCount }, (_, i) => `<span class="ps5-activity-dot${i === activeDot ? " is-active" : ""}"></span>`).join("");
+    if (dotsEl.children.length !== dotCount) {
+      dotsEl.innerHTML = Array.from(
+        { length: dotCount },
+        (_, i) => `<button type="button" class="ps5-activity-dot" data-act-dot="${i}" aria-label="${isRu ? `Игра ${i + 1}` : `Game ${i + 1}`}"></button>`
+      ).join("");
+      dotsEl.querySelectorAll(".ps5-activity-dot").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const targetIdx = parseInt(btn.dataset.actDot, 10);
+          if (!Number.isFinite(targetIdx)) return;
+          const prevIdx = state.activityCarouselIdx || 0;
+          const dirSign = targetIdx >= (prevIdx % dotCount) ? 1 : -1;
+          state.activityCarouselIdx = targetIdx;
+          SoundEngine.focusMove();
+          renderWelcomeActivityWidget(dirSign);
+          resetActivityCarouselTimer();
+        });
+      });
+    }
+    Array.from(dotsEl.children).forEach((dot, i) => {
+      const active = i === activeDot;
+      dot.classList.toggle("is-active", active);
+      if (active) dot.setAttribute("aria-current", "true");
+      else dot.removeAttribute("aria-current");
+    });
   }
 }
 
@@ -3259,22 +3293,23 @@ function stepWelcomeActivity(delta, { restartTimer = true, silentSound = false }
   const recentGames = getRecentPlayedPsnGames(12);
   if (recentGames.length === 0) return;
   state.activityCarouselIdx = (state.activityCarouselIdx + delta + recentGames.length) % recentGames.length;
-  renderWelcomeActivityWidget();
+  renderWelcomeActivityWidget(delta);
   if (!silentSound) SoundEngine.focusMove();
   if ($("#modalOverlay")?.classList.contains("active") && $("#ps5RecentCarouselShell")) {
-    openRecentActivityCarouselModal({ index: state.activityCarouselIdx, silent: true });
+    openRecentActivityCarouselModal({ index: state.activityCarouselIdx, dir: delta, silent: true });
   }
   if (restartTimer) resetActivityCarouselTimer();
 }
 
-function buildRecentCarouselCardHtml(g, isRu) {
+function buildRecentCarouselCardHtml(g, isRu, dir = 0) {
   const cover = g.titleIconUrl || g.trophyTitleIconUrl || "assets/covers/gta_vc.jpg";
   const earned = g.earnedTrophies || { platinum: 0, gold: 0, silver: 0, bronze: 0 };
   const pct = Math.max(0, Math.min(100, Number(g.progress) || 0));
   const dateText = formatShortActivityDate(g.lastUpdatedDateTime, isRu);
+  const animClass = dir > 0 ? "is-entering-next" : dir < 0 ? "is-entering-prev" : "is-entering";
 
   return `
-    <div class="ps5-rc-card is-entering">
+    <div class="ps5-rc-card ${animClass}">
       <div class="ps5-rc-card-bg" style="background-image:url('${escapeHtml(cover)}');"></div>
       <div class="ps5-rc-cover-wrap">
         <img src="${escapeHtml(cover)}" alt="${escapeHtml(g.titleName)}" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/covers/gta_vc.jpg'" />
@@ -3295,19 +3330,19 @@ function buildRecentCarouselCardHtml(g, isRu) {
           </div>
         </div>
         <div class="ps5-rc-cups-grid">
-          <div class="ps5-rc-cup-box">
+          <div class="ps5-rc-cup-box ps5-rc-cup-box--platinum">
             <span class="ps5-rc-cup-icon">${PS5Icons.trophyCup3D("platinum")}</span>
             <div><div class="ps5-rc-cup-num">${Number(earned.platinum || 0)}</div><div class="ps5-rc-cup-lbl">${isRu ? "Платина" : "Plat"}</div></div>
           </div>
-          <div class="ps5-rc-cup-box">
+          <div class="ps5-rc-cup-box ps5-rc-cup-box--gold">
             <span class="ps5-rc-cup-icon">${PS5Icons.trophyCup3D("gold")}</span>
             <div><div class="ps5-rc-cup-num">${Number(earned.gold || 0)}</div><div class="ps5-rc-cup-lbl">${isRu ? "Золото" : "Gold"}</div></div>
           </div>
-          <div class="ps5-rc-cup-box">
+          <div class="ps5-rc-cup-box ps5-rc-cup-box--silver">
             <span class="ps5-rc-cup-icon">${PS5Icons.trophyCup3D("silver")}</span>
             <div><div class="ps5-rc-cup-num">${Number(earned.silver || 0)}</div><div class="ps5-rc-cup-lbl">${isRu ? "Серебро" : "Silver"}</div></div>
           </div>
-          <div class="ps5-rc-cup-box">
+          <div class="ps5-rc-cup-box ps5-rc-cup-box--bronze">
             <span class="ps5-rc-cup-icon">${PS5Icons.trophyCup3D("bronze")}</span>
             <div><div class="ps5-rc-cup-num">${Number(earned.bronze || 0)}</div><div class="ps5-rc-cup-lbl">${isRu ? "Бронза" : "Bronze"}</div></div>
           </div>
@@ -3322,9 +3357,10 @@ function openRecentActivityCarouselModal(options = {}) {
   const recentGames = getRecentPlayedPsnGames(12);
   if (!options.silent) SoundEngine.openDialog();
 
+  const prevIdx = state.activityCarouselIdx || 0;
   if (typeof options.index === "number" && recentGames.length > 0) {
     state.activityCarouselIdx = ((options.index % recentGames.length) + recentGames.length) % recentGames.length;
-    renderWelcomeActivityWidget();
+    renderWelcomeActivityWidget(options.dir || 0);
   }
 
   const idx = recentGames.length > 0
@@ -3336,10 +3372,15 @@ function openRecentActivityCarouselModal(options = {}) {
     return openTrophyCollectionModal();
   }
 
+  const coverUrl = g.titleIconUrl || g.trophyTitleIconUrl || "assets/covers/gta_vc.jpg";
+  const dir = typeof options.dir === "number" ? options.dir : (idx >= prevIdx ? 1 : -1);
+
   const existingShell = $("#ps5RecentCarouselShell");
   if (existingShell && $("#modalOverlay")?.classList.contains("active")) {
+    const rcBg = $("#modalRcBackdrop");
+    if (rcBg) rcBg.style.backgroundImage = `url('${coverUrl}')`;
     const wrap = $("#ps5RecentCarouselCardWrap");
-    if (wrap) wrap.innerHTML = buildRecentCarouselCardHtml(g, isRu);
+    if (wrap) wrap.innerHTML = buildRecentCarouselCardHtml(g, isRu, dir);
     $("#ps5RcMiniStrip")?.querySelectorAll("[data-rc-idx]").forEach((btn) => {
       const active = parseInt(btn.dataset.rcIdx, 10) === idx;
       btn.classList.toggle("is-active", active);
@@ -3353,7 +3394,7 @@ function openRecentActivityCarouselModal(options = {}) {
       <div class="ps5-rc-stage">
         <button type="button" class="ps5-rc-arrow" id="btnRcPrev" aria-label="${isRu ? "Предыдущая игра" : "Previous game"}">‹</button>
         <div class="ps5-rc-card-wrap" id="ps5RecentCarouselCardWrap">
-          ${buildRecentCarouselCardHtml(g, isRu)}
+          ${buildRecentCarouselCardHtml(g, isRu, 0)}
         </div>
         <button type="button" class="ps5-rc-arrow" id="btnRcNext" aria-label="${isRu ? "Следующая игра" : "Next game"}">›</button>
       </div>
@@ -3378,6 +3419,7 @@ function openRecentActivityCarouselModal(options = {}) {
     subtitle: "",
     content: html,
     isWide: true,
+    rcBackdrop: coverUrl,
     actions: [
       { text: isRu ? "Призы этой игры" : "Game Trophies", primary: true, action: "rc:active_game_trophies" }
     ]
@@ -3389,8 +3431,9 @@ function openRecentActivityCarouselModal(options = {}) {
     btn.addEventListener("click", () => {
       const targetIdx = parseInt(btn.dataset.rcIdx, 10);
       if (Number.isFinite(targetIdx)) {
+        const navDir = targetIdx >= (state.activityCarouselIdx || 0) ? 1 : -1;
         SoundEngine.focusMove();
-        openRecentActivityCarouselModal({ index: targetIdx, silent: true });
+        openRecentActivityCarouselModal({ index: targetIdx, dir: navDir, silent: true });
         resetActivityCarouselTimer();
       }
     });

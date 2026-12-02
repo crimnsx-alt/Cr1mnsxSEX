@@ -2723,10 +2723,46 @@ button:active,
   width: min(940px, 100%);
 }
 
+.modal-rc-backdrop {
+  position: absolute;
+  inset: -40px;
+  background-size: cover;
+  background-position: center center;
+  filter: blur(42px) saturate(1.42) contrast(1.06) brightness(0.42);
+  transform: scale(1.12);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+  transition: background-image 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+}
+
+.modal-rc-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 30% 25%, rgba(56, 189, 248, 0.14) 0%, transparent 55%),
+              linear-gradient(180deg, rgba(10, 14, 24, 0.38) 0%, rgba(10, 14, 24, 0.78) 100%);
+}
+
+.modal-card.is-rc-modal {
+  background: rgba(11, 15, 26, 0.88);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.modal-card.is-rc-modal .modal-rc-backdrop {
+  opacity: 1;
+}
+
+.modal-card.is-rc-modal > :not(.modal-rc-backdrop):not(.modal-close-pos) {
+  position: relative;
+  z-index: 2;
+}
+
 .modal-close-pos {
   position: absolute;
   top: 20px;
   right: 20px;
+  z-index: 6;
 }
 
 .modal-tag {
@@ -16637,14 +16673,25 @@ body.view-youtube .ps5-bg-vignette {
   }
 }
 
-@keyframes ps5ActBottomSlide {
+@keyframes ps5ActBottomSlideNext {
   from {
     opacity: 0;
-    transform: translateY(7px);
+    transform: translateX(12px) translateY(3px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateX(0) translateY(0);
+  }
+}
+
+@keyframes ps5ActBottomSlidePrev {
+  from {
+    opacity: 0;
+    transform: translateX(-12px) translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) translateY(0);
   }
 }
 
@@ -16679,16 +16726,23 @@ body.view-youtube .ps5-bg-vignette {
   justify-content: center;
   cursor: pointer;
   padding: 0;
-  transition: background 0.18s ease, border-color 0.18s ease, transform 0.14s ease;
+  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.24s ease, transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .ps5-activity-nav-btn:hover {
-  background: rgba(255, 255, 255, 0.24);
-  border-color: #ffffff;
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.72);
+  transform: scale(1.08);
 }
 
 .ps5-activity-nav-btn:active {
-  transform: scale(0.92);
+  transform: scale(0.9);
+}
+
+.ps5-activity-nav-btn:focus-visible {
+  outline: none;
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55), 0 0 12px rgba(56, 189, 248, 0.45);
 }
 
 .ps5-activity-bottom {
@@ -16698,8 +16752,12 @@ body.view-youtube .ps5-bg-vignette {
   margin-top: auto;
 }
 
-.ps5-activity-bottom.is-switching {
-  animation: ps5ActBottomSlide 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+.ps5-activity-bottom.is-switching-next {
+  animation: ps5ActBottomSlideNext 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ps5-activity-bottom.is-switching-prev {
+  animation: ps5ActBottomSlidePrev 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .ps5-activity-game-row {
@@ -16781,22 +16839,50 @@ body.view-youtube .ps5-bg-vignette {
 .ps5-activity-dots {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   flex-shrink: 0;
 }
 
 .ps5-activity-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.28);
-  transition: width 0.2s ease, background 0.2s ease;
+  appearance: none;
+  -webkit-appearance: none;
+  border: none;
+  padding: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.3);
+  cursor: pointer;
+  position: relative;
+  transition:
+    width 0.38s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.28s ease,
+    box-shadow 0.28s ease,
+    transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.ps5-activity-dot:hover {
+  background: rgba(255, 255, 255, 0.68);
+  transform: scale(1.18);
+}
+
+.ps5-activity-dot:active {
+  transform: scale(0.88);
+}
+
+.ps5-activity-dot:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.75);
 }
 
 .ps5-activity-dot.is-active {
-  width: 14px;
-  border-radius: 999px;
+  width: 20px;
   background: #ffffff;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.55);
+}
+
+.ps5-activity-dot.is-active:hover {
+  transform: none;
 }
 
 /* Modal: Recent Games Carousel — Minimalist PS5 Spatial UI */
@@ -16818,27 +16904,38 @@ body.view-youtube .ps5-bg-vignette {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(10px);
-  color: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(12px);
+  color: rgba(255, 255, 255, 0.9);
   font-size: 19px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.22s ease, border-color 0.22s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease;
+  transition:
+    background 0.22s ease,
+    border-color 0.22s ease,
+    box-shadow 0.24s ease,
+    transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1),
+    color 0.2s ease;
 }
 
 .ps5-rc-arrow:hover {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.36);
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.45);
   color: #ffffff;
-  transform: scale(1.06);
+  transform: scale(1.08);
 }
 
 .ps5-rc-arrow:active {
-  transform: scale(0.92);
+  transform: scale(0.9);
+}
+
+.ps5-rc-arrow:focus-visible {
+  outline: none;
+  border-color: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.45), 0 0 14px rgba(56, 189, 248, 0.4);
 }
 
 .ps5-rc-card-wrap {
@@ -16849,19 +16946,27 @@ body.view-youtube .ps5-bg-vignette {
   position: relative;
   overflow: hidden;
   border-radius: 20px;
-  background: rgba(12, 16, 28, 0.78);
-  backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(12, 16, 28, 0.62);
+  backdrop-filter: blur(22px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   padding: 22px 24px;
   display: grid;
   grid-template-columns: 192px minmax(0, 1fr);
   gap: 24px;
   align-items: center;
-  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.52);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 22px 48px rgba(0, 0, 0, 0.5);
 }
 
 .ps5-rc-card.is-entering {
   animation: ps5RcEnter 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ps5-rc-card.is-entering-next {
+  animation: ps5RcSlideNext 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ps5-rc-card.is-entering-prev {
+  animation: ps5RcSlidePrev 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes ps5RcEnter {
@@ -16873,6 +16978,32 @@ body.view-youtube .ps5-bg-vignette {
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes ps5RcSlideNext {
+  from {
+    opacity: 0;
+    transform: translateX(18px) scale(0.985);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes ps5RcSlidePrev {
+  from {
+    opacity: 0;
+    transform: translateX(-18px) scale(0.985);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
     filter: blur(0);
   }
 }
@@ -17003,15 +17134,21 @@ body.view-youtube .ps5-bg-vignette {
   gap: 8px;
   padding: 9px 11px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  transition: background 0.2s ease, border-color 0.2s ease;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: background 0.22s ease, border-color 0.22s ease, transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .ps5-rc-cup-box:hover {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  transform: translateY(-1px);
 }
+
+.ps5-rc-cup-box--platinum { border-color: rgba(125, 211, 252, 0.18); }
+.ps5-rc-cup-box--gold { border-color: rgba(250, 204, 21, 0.18); }
+.ps5-rc-cup-box--silver { border-color: rgba(203, 213, 225, 0.16); }
+.ps5-rc-cup-box--bronze { border-color: rgba(251, 146, 60, 0.18); }
 
 .ps5-rc-cup-icon svg {
   width: 20px;
@@ -17034,8 +17171,10 @@ body.view-youtube .ps5-bg-vignette {
   display: flex;
   gap: 10px;
   overflow-x: auto;
-  padding: 4px 2px 6px;
+  padding: 4px 10px 6px;
   scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
 }
 
 .ps5-rc-strip::-webkit-scrollbar {
@@ -17043,28 +17182,44 @@ body.view-youtube .ps5-bg-vignette {
 }
 
 .ps5-rc-mini {
-  flex: 0 0 148px;
-  padding: 8px;
+  flex: 0 0 154px;
+  padding: 8px 10px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(255, 255, 255, 0.045);
   border: 1px solid rgba(255, 255, 255, 0.1);
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   cursor: pointer;
   text-align: left;
   color: #ffffff;
-  transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
+  transition:
+    border-color 0.24s ease,
+    background 0.24s ease,
+    box-shadow 0.24s ease,
+    transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .ps5-rc-mini:hover {
-  background: rgba(255, 255, 255, 0.09);
-  border-color: rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.34);
+  transform: translateY(-2px);
+}
+
+.ps5-rc-mini:active {
+  transform: scale(0.96);
+}
+
+.ps5-rc-mini:focus-visible {
+  outline: none;
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45);
 }
 
 .ps5-rc-mini.is-active {
-  background: rgba(0, 112, 209, 0.2);
-  border-color: #38bdf8;
+  background: rgba(0, 112, 209, 0.24);
+  border-color: rgba(56, 189, 248, 0.78);
+  box-shadow: 0 4px 16px rgba(0, 112, 209, 0.28);
 }
 
 .ps5-rc-mini img {
@@ -17213,6 +17368,25 @@ body.view-youtube .ps5-bg-vignette {
   display: flex;
   justify-content: space-between;
   gap: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ps5-activity-bg.is-switching,
+  .ps5-activity-bottom.is-switching-next,
+  .ps5-activity-bottom.is-switching-prev,
+  .ps5-rc-card.is-entering,
+  .ps5-rc-card.is-entering-next,
+  .ps5-rc-card.is-entering-prev {
+    animation: none !important;
+  }
+  .ps5-activity-dot,
+  .ps5-activity-nav-btn,
+  .ps5-rc-arrow,
+  .ps5-rc-mini,
+  .ps5-rc-cup-box,
+  .modal-rc-backdrop {
+    transition: none !important;
+  }
 }
 
 @media (max-width: 760px) {
