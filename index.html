@@ -28,7 +28,7 @@
   <link rel="dns-prefetch" href="https://www.twitch.tv" />
   <link rel="dns-prefetch" href="https://player.twitch.tv" />
   <link rel="dns-prefetch" href="https://decapi.me" />
-  <link rel="stylesheet" href="css/style.css?v=20261202_act_fix5" />
+  <link rel="stylesheet" href="css/style.css?v=20261202_tc_ps5" />
   <script>
     window.requestIdleCallback = window.requestIdleCallback || function(cb) {
       return setTimeout(function() {
@@ -1521,133 +1521,113 @@
   <!-- =========================================================================
      PS5 TROPHY COLLECTION MODAL (1:1 PS5 Trophy Hub Architecture)
      ========================================================================= -->
-  <div class="modal-sber-tips modal-tc-fullscreen" id="modalTrophyCollection" aria-hidden="true">
-    <div class="sber-tips-backdrop" id="tcBackdrop"></div>
-    <div class="tc-dialog-box" role="dialog" aria-modal="true" aria-labelledby="tcDialogTitle">
-      <!-- Top Action Bar -->
-      <div class="tc-top-bar">
-        <div class="tc-top-brand">
-          <div class="tc-brand-emblem" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+  <div class="modal-sber-tips modal-tc-fullscreen tc-ps5-theme" id="modalTrophyCollection" aria-hidden="true">
+    <div class="sber-tips-backdrop tc-ps5-backdrop" id="tcBackdrop">
+      <div class="tc-ps5-bg-art" aria-hidden="true"></div>
+      <div class="tc-ps5-bg-scrim" aria-hidden="true"></div>
+    </div>
+    <div class="tc-dialog-box tc-ps5-dialog" role="dialog" aria-modal="true" aria-labelledby="tcDialogTitle">
+      <div class="tc-ps5-shell">
+        <!-- 1:1 PS5 Trophies Header -->
+        <header class="tc-ps5-header">
+          <div class="tc-ps5-title-group">
+            <h2 class="tc-ps5-heading" id="tcDialogTitle">Призы</h2>
+            <span class="sr-only" id="tcProfileOnlineId">Cr1mnsx</span>
+            <span class="sr-only" id="tcSyncTimestamp"></span>
+            <img id="tcProfileAvatar" src="assets/psn/avatar.png" alt="" class="sr-only" loading="lazy" />
+            <span class="sr-only" id="tcLevelLabel">УРОВЕНЬ</span>
+            <span class="sr-only" id="tcProgressHint"></span>
           </div>
-          <div class="tc-brand-copy">
-            <span class="tc-brand-tag">PLAYSTATION® NETWORK</span>
-            <h2 class="tc-brand-title" id="tcDialogTitle">Коллекция призов</h2>
+
+          <div class="tc-ps5-level-group">
+            <div class="tc-ps5-shield" aria-hidden="true">
+              <svg viewBox="0 0 36 38" width="34" height="36" fill="none">
+                <defs>
+                  <linearGradient id="ps5ShieldBody" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#e2e8f0" />
+                    <stop offset="52%" stop-color="#94a3b8" />
+                    <stop offset="100%" stop-color="#475569" />
+                  </linearGradient>
+                  <linearGradient id="ps5ShieldInner" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#334155" />
+                    <stop offset="100%" stop-color="#1e293b" />
+                  </linearGradient>
+                </defs>
+                <path d="M18 2L32 7.5V19C32 27.6 25.8 33.8 18 36.5C10.2 33.8 4 27.6 4 19V7.5L18 2Z" fill="url(#ps5ShieldBody)" stroke="rgba(255,255,255,0.45)" stroke-width="1.2"/>
+                <path d="M18 5.2L29 9.5V18.8C29 25.6 24 30.6 18 32.9C12 30.6 7 25.6 7 18.8V9.5L18 5.2Z" fill="url(#ps5ShieldInner)" />
+                <path d="M13 12.5H23V16.8C23 19.6 20.8 21.8 18 21.8C15.2 21.8 13 19.6 13 16.8V12.5ZM11.2 13.4H13V16.6H11.2C10.4 16.6 9.8 16 9.8 15.2V14.8C9.8 14 10.4 13.4 11.2 13.4ZM23 13.4H24.8C25.6 13.4 26.2 14 26.2 14.8V15.2C26.2 16 25.6 16.6 24.8 16.6H23V13.4ZM17 21.8H19V25H21.8V27H14.2V25H17V21.8Z" fill="#e2e8f0" />
+              </svg>
+            </div>
+            <span class="tc-ps5-level-num" id="tcTrophyLevel">—</span>
+          </div>
+
+          <div class="tc-ps5-next-col">
+            <span class="tc-ps5-meta-lbl" id="tcNextLevelLbl">След. уровень</span>
+            <span class="tc-ps5-meta-pct" id="tcLevelProgressPct">0%</span>
+            <div class="tc-level-progress-track tc-ps5-thin-track">
+              <div class="tc-level-progress-bar tc-ps5-thin-fill" id="tcLevelProgressBar" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <div class="tc-ps5-total-col">
+            <span class="tc-ps5-meta-lbl" id="tcTotalLbl">Всего</span>
+            <span class="tc-ps5-total-num" id="tcTotalCount">0</span>
+          </div>
+
+          <div class="tc-ps5-header-cups">
+            <div class="tc-ps5-hcup" title="Платина">
+              <div class="tc-cup-svg tc-ps5-hcup-svg" id="tcCupPlatSvg"></div>
+              <span class="tc-cup-stat-val tc-ps5-hcup-val" id="tcPlatCount">2</span>
+            </div>
+            <div class="tc-ps5-hcup" title="Золотые">
+              <div class="tc-cup-svg tc-ps5-hcup-svg" id="tcCupGoldSvg"></div>
+              <span class="tc-cup-stat-val tc-ps5-hcup-val" id="tcGoldCount">0</span>
+            </div>
+            <div class="tc-ps5-hcup" title="Серебряные">
+              <div class="tc-cup-svg tc-ps5-hcup-svg" id="tcCupSilverSvg"></div>
+              <span class="tc-cup-stat-val tc-ps5-hcup-val" id="tcSilverCount">0</span>
+            </div>
+            <div class="tc-ps5-hcup" title="Бронзовые">
+              <div class="tc-cup-svg tc-ps5-hcup-svg" id="tcCupBronzeSvg"></div>
+              <span class="tc-cup-stat-val tc-ps5-hcup-val" id="tcBronzeCount">0</span>
+            </div>
+          </div>
+
+          <button type="button" class="sber-tips-close-btn tc-ps5-close-btn" id="btnTcClose" title="Закрыть (Esc)">✕</button>
+        </header>
+
+        <!-- Subtle Search & Filters Strip -->
+        <div class="tc-ps5-toolbar">
+          <div class="tc-ps5-toolbar-left">
+            <div class="tc-search-box tc-ps5-search-box">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input type="text" class="tc-search-input tc-ps5-search-input" id="tcGamesSearchInput" placeholder="Поиск игры..." autocomplete="off">
+            </div>
+            <span class="tc-games-counter-badge tc-ps5-count" id="tcGamesCount">0 игр</span>
+          </div>
+
+          <div class="tc-filters-pills tc-ps5-filters" id="tcFilterPills">
+            <span class="tc-pill-indicator" id="tcPillIndicator" aria-hidden="true"></span>
+            <button type="button" class="tc-filter-pill is-active" data-filter="all">Все игры</button>
+            <button type="button" class="tc-filter-pill" data-filter="platinum">С платиной</button>
+            <button type="button" class="tc-filter-pill" data-filter="completed">100%</button>
+            <button type="button" class="tc-filter-pill" data-filter="in_progress">В процессе</button>
+            <button type="button" class="tc-filter-pill" data-filter="not_started">0%</button>
           </div>
         </div>
-        <div class="tc-top-actions">
-          <button type="button" class="sber-tips-close-btn" id="btnTcClose" title="Закрыть (Esc)">✕</button>
-        </div>
-      </div>
 
-      <div class="tc-scrollable-body">
-        <!-- Hero Profile & Level Card -->
-        <div class="tc-hero-card">
-          <div class="tc-profile-identity">
-            <div class="tc-avatar-wrap">
-              <img id="tcProfileAvatar" src="assets/psn/avatar.png" alt="PSN Avatar" class="tc-avatar-img" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/brawl/avatars/player_avatar.webp';">
-              <span class="tc-psplus-badge" title="PlayStation Plus">★</span>
-            </div>
-            <div class="tc-id-info">
-              <div class="tc-id-row">
-                <span class="tc-online-id" id="tcProfileOnlineId">Cr1mnsx</span>
-              </div>
-              <div class="tc-sync-timestamp" id="tcSyncTimestamp">Синхронизировано недавно</div>
-            </div>
-          </div>
-
-          <!-- Trophy Level Crest & Progress -->
-          <div class="tc-level-cluster">
-            <div class="tc-level-badge">
-              <div class="tc-crest-icon">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="#f59e0b"><path d="M12 2l2.4 7.2h7.6l-6.1 4.5 2.3 7.3-6.2-4.6-6.2 4.6 2.3-7.3-6.1-4.5h7.6z"/></svg>
-              </div>
-              <div class="tc-level-number-box">
-                <span class="tc-level-label" id="tcLevelLabel">УРОВЕНЬ</span>
-                <span class="tc-level-val" id="tcTrophyLevel">—</span>
-              </div>
-            </div>
-            <div class="tc-level-progress-col">
-              <div class="tc-level-progress-track">
-                <div class="tc-level-progress-bar" id="tcLevelProgressBar" style="width: 0%;"></div>
-              </div>
-              <div class="tc-level-progress-labels">
-                <span class="tc-progress-hint" id="tcProgressHint">Выполнено наград</span>
-                <span class="tc-progress-pct" id="tcLevelProgressPct">0%</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- 4-Cup Counters Row -->
-          <div class="tc-cups-grid">
-            <div class="tc-cup-stat tc-cup-stat--total">
-              <span class="tc-cup-stat-label">Всего</span>
-              <span class="tc-cup-stat-val" id="tcTotalCount">0</span>
-            </div>
-            <div class="tc-cup-stat tc-cup-stat--plat">
-              <div class="tc-cup-svg" id="tcCupPlatSvg"></div>
-              <span class="tc-cup-stat-val" id="tcPlatCount">2</span>
-              <span class="tc-cup-tier-name">Платина (PSN)</span>
-            </div>
-            <div class="tc-cup-stat tc-cup-stat--gold">
-              <div class="tc-cup-svg" id="tcCupGoldSvg"></div>
-              <span class="tc-cup-stat-val" id="tcGoldCount">0</span>
-              <span class="tc-cup-tier-name">Золотые</span>
-            </div>
-            <div class="tc-cup-stat tc-cup-stat--silver">
-              <div class="tc-cup-svg" id="tcCupSilverSvg"></div>
-              <span class="tc-cup-stat-val" id="tcSilverCount">0</span>
-              <span class="tc-cup-tier-name">Серебряные</span>
-            </div>
-            <div class="tc-cup-stat tc-cup-stat--bronze">
-              <div class="tc-cup-svg" id="tcCupBronzeSvg"></div>
-              <span class="tc-cup-stat-val" id="tcBronzeCount">0</span>
-              <span class="tc-cup-tier-name">Бронзовые</span>
-            </div>
+        <!-- Scrollable Full-Width PS5 Trophy Rows -->
+        <div class="tc-scrollable-body tc-ps5-scroll">
+          <div class="tc-games-grid tc-ps5-rows" id="tcGamesGrid">
+            <!-- Dynamically populated PS5 rows -->
           </div>
         </div>
 
-        <!-- Section 1: Recent Trophies -->
-        <div class="tc-section" id="tcRecentSection">
-          <div class="tc-section-header">
-            <h3 class="tc-section-title">Последние награды и навыки профиля</h3>
-          </div>
-          <div class="tc-recent-scroll" id="tcRecentTrophiesList">
-            <!-- Dynamically populated -->
-          </div>
-        </div>
-
-        <!-- Section 2: My Games -->
-        <div class="tc-section">
-          <div class="tc-section-header">
-            <div class="tc-section-title-wrap">
-              <h3 class="tc-section-title">Мои игры и достижения</h3>
-              <span class="tc-games-counter-badge" id="tcGamesCount">0 игр</span>
-            </div>
-
-            <!-- Filters & Search -->
-            <div class="tc-controls-row">
-              <div class="tc-search-box">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                <input type="text" class="tc-search-input" id="tcGamesSearchInput" placeholder="Поиск по названию игры..." autocomplete="off">
-              </div>
-
-              <div class="tc-filters-pills" id="tcFilterPills">
-                <span class="tc-pill-indicator" id="tcPillIndicator" aria-hidden="true"></span>
-                <button type="button" class="tc-filter-pill is-active" data-filter="all">Все игры</button>
-                <button type="button" class="tc-filter-pill" data-filter="platinum">С платиной</button>
-                <button type="button" class="tc-filter-pill" data-filter="completed">100% пройдено</button>
-                <button type="button" class="tc-filter-pill" data-filter="in_progress">В процессе</button>
-                <button type="button" class="tc-filter-pill" data-filter="not_started">Не начатые</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Games Bento / Grid -->
-          <div class="tc-games-grid" id="tcGamesGrid">
-            <!-- Dynamically populated game cards -->
-          </div>
-        </div>
+        <!-- Subtle Bottom PS5 Footer Hints -->
+        <footer class="tc-ps5-footer" aria-hidden="true">
+          <div class="tc-ps5-hint"><span class="tc-ps5-key">✕</span><span>Открыть призы</span></div>
+          <div class="tc-ps5-hint"><span class="tc-ps5-key">○</span><span>Закрыть</span></div>
+        </footer>
       </div>
     </div>
   </div>
@@ -1655,8 +1635,11 @@
   <!-- =========================================================================
      GAME TROPHIES DETAIL MODAL (Single Game Trophy List)
      ========================================================================= -->
-  <div class="modal-sber-tips modal-tc-fullscreen" id="modalGameTrophiesDetail" aria-hidden="true">
-    <div class="sber-tips-backdrop" id="gameDetailBackdrop"></div>
+  <div class="modal-sber-tips modal-tc-fullscreen tc-ps5-theme" id="modalGameTrophiesDetail" aria-hidden="true">
+    <div class="sber-tips-backdrop tc-ps5-backdrop" id="gameDetailBackdrop">
+      <div class="tc-ps5-bg-art" aria-hidden="true"></div>
+      <div class="tc-ps5-bg-scrim" aria-hidden="true"></div>
+    </div>
     <div class="tc-dialog-box tc-game-detail-box" role="dialog" aria-modal="true">
       <div class="tc-top-bar">
         <button type="button" class="tc-btn-back" id="btnGameDetailBack">
@@ -1973,6 +1956,6 @@
       document.getElementById('btnOpenFriendRequests')?.addEventListener('click', (e) => { e.stopPropagation(); openReq(); });
     });
   </script>
-  <script type="module" src="js/app.js?v=20261202_brand"></script>
+  <script type="module" src="js/app.js?v=20261202_tc_ps5"></script>
 </body>
 </html>

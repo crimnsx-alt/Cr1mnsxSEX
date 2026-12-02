@@ -427,7 +427,7 @@ function initSpotlightAndTilt() {
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (isTouch || reducedMotion) return;
 
-  const selector = ".ps5-widget, .ps5-welcome-featured-game, .tc-game-card, .tc-recent-card, .ps5-hero-trophy-card, .series-ep-card, .series-cast-card, .series-photo-card, .series-hero-card, .brawler-grid-card, .brawl-spotlight-inner, .brawl-battle-card, .yt-in-card, .twitch-in-card, .yt-series-drawer-spotlight, .lib-card-poster, .lib-card-list-item";
+  const selector = ".ps5-widget, .ps5-welcome-featured-game, .tc-recent-card, .ps5-hero-trophy-card, .series-ep-card, .series-cast-card, .series-photo-card, .series-hero-card, .brawler-grid-card, .brawl-spotlight-inner, .brawl-battle-card, .yt-in-card, .twitch-in-card, .yt-series-drawer-spotlight, .lib-card-poster, .lib-card-list-item";
   document.querySelectorAll(selector).forEach((card) => {
     if (!card.classList.contains("tilt-card")) {
       card.classList.add("tilt-card");
@@ -2249,23 +2249,30 @@ function renderTrophyCollectionModal({ preserveScroll = false } = {}) {
     avatarEl.dataset.src = profile.avatarUrl;
     avatarEl.src = profile.avatarUrl;
   }
-  $("#tcProfileOnlineId").textContent = resolvedPsnId;
+  if ($("#tcProfileOnlineId")) $("#tcProfileOnlineId").textContent = resolvedPsnId;
+  if ($("#tcDialogTitle")) $("#tcDialogTitle").textContent = isRu ? "Призы" : "Trophies";
+  if ($("#tcNextLevelLbl")) $("#tcNextLevelLbl").textContent = isRu ? "След. уровень" : "Next Level";
+  if ($("#tcTotalLbl")) $("#tcTotalLbl").textContent = isRu ? "Всего" : "Total";
+  const searchInputEl = $("#tcGamesSearchInput");
+  if (searchInputEl) searchInputEl.placeholder = isRu ? "Поиск игры..." : "Search games...";
 
-  // Honest Level / Skills & Progress
+  // Honest Level & Progress
   const levelLabelEl = $("#tcLevelLabel");
   const hintLabelEl = $("#tcProgressHint");
   if (stats.psnLinked && stats.trophyLevel) {
     if (levelLabelEl) levelLabelEl.textContent = isRu ? "УРОВЕНЬ PSN" : "PSN LEVEL";
     if (hintLabelEl) hintLabelEl.textContent = isRu ? "До следующего уровня" : "Progress to next level";
-    $("#tcTrophyLevel").textContent = String(stats.trophyLevel);
+    if ($("#tcTrophyLevel")) $("#tcTrophyLevel").textContent = String(stats.trophyLevel);
   } else {
     if (levelLabelEl) levelLabelEl.textContent = isRu ? "НАВЫКИ BRAWL" : "BRAWL SKILLS";
     if (hintLabelEl) hintLabelEl.textContent = isRu
       ? `Выполнено наград (PSN платины: ${stats.confirmedPsnPlatinums})`
       : `Profile awards unlocked (PSN Plats: ${stats.confirmedPsnPlatinums})`;
-    $("#tcTrophyLevel").textContent = stats.brawlTotalCount
-      ? `${stats.brawlEarnedCount}/${stats.brawlTotalCount}`
-      : "Live";
+    if ($("#tcTrophyLevel")) {
+      $("#tcTrophyLevel").textContent = stats.brawlTotalCount
+        ? `${stats.brawlEarnedCount}/${stats.brawlTotalCount}`
+        : "Live";
+    }
   }
   const levelBar = $("#tcLevelProgressBar");
   const targetPct = Math.max(0, Math.min(100, Number(stats.levelProgress) || 0));
@@ -2379,37 +2386,42 @@ function renderTrophyGamesList() {
     const pct = Math.max(0, Math.min(100, Number(g.progress) || 0));
     const isComplete = pct >= 100;
     const isEmpty = pct === 0 && !hasPlat;
+    const platformRaw = String(g.platform || "PS5").trim();
+    const isPs4Only = /^ps4$/i.test(platformRaw);
+    const platformClass = isPs4Only ? "is-ps4" : "is-ps5";
     const stateClasses = [
       hasPlat ? "is-platinum" : "",
       isComplete ? "is-complete" : "",
       isEmpty ? "is-empty" : "",
-      idx < 12 ? "is-stagger-enter" : ""
+      idx === 0 ? "is-ps5-focus" : "",
+      idx < 14 ? "is-stagger-enter" : ""
     ].filter(Boolean).join(" ");
-    const staggerStyle = idx < 12 ? `style="--tc-stagger: ${idx * 18}ms"` : "";
+    const staggerStyle = idx < 14 ? `style="--tc-stagger: ${idx * 16}ms"` : "";
 
     return `
-      <div class="tc-game-card ${stateClasses}" data-comm-id="${g.npCommunicationId}" role="button" tabindex="0" ${staggerStyle}>
-        <div class="tc-game-thumb-wrap">
+      <div class="tc-game-card tc-ps5-row ${stateClasses}" data-comm-id="${g.npCommunicationId}" role="button" tabindex="0" ${staggerStyle}>
+        <div class="tc-ps5-row-art">
           <img src="${thumb}" alt="${escapeHtml(g.titleName)}" class="tc-game-thumb" loading="eager" decoding="async" referrerpolicy="no-referrer" onload="if(this.naturalWidth>this.naturalHeight*1.2)this.classList.add('is-wide')" onerror="this.onerror=null;this.src='assets/covers/gta_vc.jpg'">
-          ${hasPlat ? `<span class="tc-game-plat-ribbon" title="${isRu ? "Платина получена" : "Platinum Earned"}">${PS5Icons.trophyMini("platinum")}</span>` : ""}
         </div>
-        <div class="tc-game-details">
-          <div class="tc-game-header-row">
-            <span class="tc-game-title" title="${escapeHtml(g.titleName)}">${escapeHtml(g.titleName)}</span>
-            <span class="tc-platform-badge">${escapeHtml(g.platform || 'PS5')}</span>
+        <div class="tc-ps5-row-main">
+          <span class="tc-game-title tc-ps5-row-title" title="${escapeHtml(g.titleName)}">${escapeHtml(g.titleName)}</span>
+          <div class="tc-ps5-row-badges">
+            <span class="tc-platform-badge tc-ps5-plat-tag ${platformClass}">${escapeHtml(platformRaw)}</span>
           </div>
-          <div class="tc-game-progress-row">
-            <div class="tc-game-progress-track">
-              <div class="tc-game-progress-fill" style="--fill-scale: ${(pct / 100).toFixed(3)}; width: ${pct}%;"></div>
-            </div>
-            <span class="tc-game-progress-val">${pct}%</span>
+        </div>
+        <div class="tc-ps5-row-plat-slot">
+          ${hasPlat ? `<span class="tc-ps5-row-plat-cup" title="${isRu ? "Платина получена" : "Platinum Earned"}">${PS5Icons.trophyCup3D("platinum")}</span>` : ""}
+        </div>
+        <div class="tc-ps5-row-pct-col">
+          <span class="tc-game-progress-val tc-ps5-row-pct">${pct}%</span>
+          <div class="tc-game-progress-track tc-ps5-row-track">
+            <div class="tc-game-progress-fill tc-ps5-row-fill" style="--fill-scale: ${(pct / 100).toFixed(3)}; width: ${pct}%;"></div>
           </div>
-          <div class="tc-game-cups-mini">
-            ${hasPlat ? `<span class="tc-mini-cup tc-mini-cup--plat">${PS5Icons.trophyMini("platinum")}<span>${counts.platinum || 1}</span></span>` : ''}
-            <span class="tc-mini-cup tc-mini-cup--gold">${PS5Icons.trophyMini("gold")}<span>${counts.gold || 0}</span></span>
-            <span class="tc-mini-cup tc-mini-cup--silver">${PS5Icons.trophyMini("silver")}<span>${counts.silver || 0}</span></span>
-            <span class="tc-mini-cup tc-mini-cup--bronze">${PS5Icons.trophyMini("bronze")}<span>${counts.bronze || 0}</span></span>
-          </div>
+        </div>
+        <div class="tc-ps5-row-cups">
+          <span class="tc-ps5-row-cup">${PS5Icons.trophyCup3D("gold")}<span>${counts.gold || 0}</span></span>
+          <span class="tc-ps5-row-cup">${PS5Icons.trophyCup3D("silver")}<span>${counts.silver || 0}</span></span>
+          <span class="tc-ps5-row-cup">${PS5Icons.trophyCup3D("bronze")}<span>${counts.bronze || 0}</span></span>
         </div>
       </div>
     `;
@@ -2421,21 +2433,40 @@ function renderTrophyGamesList() {
     }
   });
 
-  gamesGrid.querySelectorAll(".tc-game-card").forEach(card => {
+  const rows = [...gamesGrid.querySelectorAll(".tc-game-card")];
+  const setFocusedRow = (target) => {
+    rows.forEach((r) => r.classList.toggle("is-ps5-focus", r === target));
+  };
+
+  rows.forEach((card, rowIdx) => {
     const openDetail = () => {
       const cid = card.dataset.commId;
       if (cid) openGameTrophiesDetail(cid);
     };
+    card.addEventListener("mouseenter", () => setFocusedRow(card));
+    card.addEventListener("focus", () => setFocusedRow(card));
     card.addEventListener("click", openDetail);
     card.addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         openDetail();
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        const next = rows[Math.min(rows.length - 1, rowIdx + 1)];
+        if (next) {
+          SoundEngine.focusMove();
+          next.focus();
+        }
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        const prev = rows[Math.max(0, rowIdx - 1)];
+        if (prev) {
+          SoundEngine.focusMove();
+          prev.focus();
+        }
       }
     });
   });
-
-  initSpotlightAndTilt();
 }
 
 function renderGameDetailTrophiesRows(trophies, thumb, isRu) {
