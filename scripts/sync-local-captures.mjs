@@ -15,7 +15,9 @@ export const ROOT_DIR = path.resolve(__dirname, '..');
 export const DATA_DIR = path.join(ROOT_DIR, 'data');
 export const CAPTURES_JSON_PATH = path.join(DATA_DIR, 'psn-captures.json');
 export const CAPTURES_ASSETS_DIR = path.join(ROOT_DIR, 'assets', 'psn', 'captures');
-const ALLOWED_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
+const ALLOWED_IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
+const ALLOWED_VIDEO_EXTS = new Set(['.mp4', '.webm']);
+const ALLOWED_EXTS = new Set([...ALLOWED_IMAGE_EXTS, ...ALLOWED_VIDEO_EXTS]);
 const MAX_STORED_CAPTURES = 120;
 
 export function hasImageMagicBytes(buf) {
@@ -29,6 +31,17 @@ export function hasImageMagicBytes(buf) {
     return 'webp';
   }
   return false;
+}
+
+export function hasVideoMagicBytes(buf) {
+  if (!buf || buf.length < 12) return false;
+  if (buf.toString('ascii', 4, 8) === 'ftyp') return 'mp4';
+  if (buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3) return 'webm';
+  return false;
+}
+
+export function hasMediaMagicBytes(buf) {
+  return hasImageMagicBytes(buf) || hasVideoMagicBytes(buf);
 }
 
 export function readImageDimensions(buf) {
@@ -133,7 +146,7 @@ export function importDirectoryCaptures(sourceDir) {
         const ext = path.extname(entry.name).toLowerCase();
         if (!ALLOWED_EXTS.has(ext)) continue;
         const buf = fs.readFileSync(fullPath);
-        if (!hasImageMagicBytes(buf)) continue;
+        if (!hasMediaMagicBytes(buf)) continue;
         const destName = sanitizeUploadFilename(entry.name);
         const destPath = path.join(CAPTURES_ASSETS_DIR, destName);
         if (!fs.existsSync(destPath)) {
@@ -196,26 +209,33 @@ export function syncLocalCapturesDir({ onlineId = 'Cr1mnsx', sourceDir = '', ifM
     }
 
     const buf = fs.readFileSync(fullPath);
-    const fmt = hasImageMagicBytes(buf);
+    const fmt = hasMediaMagicBytes(buf);
     if (!fmt) continue;
 
-    const dims = readImageDimensions(buf);
+    const isVideo = fmt === 'mp4' || fmt === 'webm';
+    const dims = isVideo ? { width: 0, height: 0 } : readImageDimensions(buf);
     const parsedMeta = parsePs5FilenameMeta(name, stat.mtimeMs);
+    const title = isVideo
+      ? parsedMeta.title.replace(/PS5 Screenshot/i, 'PS5 Video Clip')
+      : parsedMeta.title;
     nextCaptures.push({
       id: `local_${path.basename(name, path.extname(name))}_${stat.size}`,
-      type: 'screenshot',
-      title: parsedMeta.title,
+      type: isVideo ? 'video' : 'screenshot',
+      title,
       gameTitle: parsedMeta.gameTitle,
       titleId: '',
       npCommId: '',
       takenAt: parsedMeta.takenAt,
       fileSize: stat.size,
-      fileType: fmt === 'png' ? 'image/png' : fmt === 'webp' ? 'image/webp' : 'image/jpeg',
+      fileType: isVideo
+        ? (fmt === 'webm' ? 'video/webm' : 'video/mp4')
+        : (fmt === 'png' ? 'image/png' : fmt === 'webp' ? 'image/webp' : 'image/jpeg'),
       width: dims.width,
       height: dims.height,
       isSpoiler: false,
       durationSec: 0,
-      localUrl: relUrl
+      localUrl: relUrl,
+      ...(isVideo ? { localVideoUrl: relUrl } : {})
     });
   }
 

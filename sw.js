@@ -1,5 +1,5 @@
-const STATIC_CACHE = "ps5ux-static-v20";
-const SHELL_CACHE = "ps5ux-shell-v20";
+const STATIC_CACHE = "ps5ux-static-v21";
+const SHELL_CACHE = "ps5ux-shell-v21";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();

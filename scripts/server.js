@@ -11,7 +11,7 @@ import {
 } from './sync-psn-captures.mjs';
 import {
   syncLocalCapturesDir,
-  hasImageMagicBytes,
+  hasMediaMagicBytes,
   sanitizeUploadFilename,
   CAPTURES_ASSETS_DIR
 } from './sync-local-captures.mjs';
@@ -60,6 +60,8 @@ const MIME_TYPES = {
   '.wav': 'audio/wav',
   '.mp3': 'audio/mpeg',
   '.ogg': 'audio/ogg',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
   '.woff2': 'font/woff2',
   '.woff': 'font/woff',
   '.ttf': 'font/ttf'
@@ -213,6 +215,10 @@ const server = http.createServer((req, res) => {
           .catch(() => null)
           .finally(() => { autoTrophySyncPromise = null; });
       }
+      if (fs.existsSync(psnJsonPath)) {
+        serveDiskPsn();
+        return;
+      }
       autoTrophySyncPromise.then((result) => {
         if (result?.ok && result.payload) {
           res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -307,6 +313,10 @@ const server = http.createServer((req, res) => {
           .catch(() => null)
           .finally(() => { autoCaptureSyncPromise = null; });
       }
+      if (fs.existsSync(capturesJsonPath)) {
+        serveLocalCaptures();
+        return;
+      }
       autoCaptureSyncPromise.then((manifest) => {
         if (manifest) {
           res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -328,7 +338,7 @@ const server = http.createServer((req, res) => {
 
     const chunks = [];
     let totalBytes = 0;
-    const MAX_UPLOAD_BYTES = 32 * 1024 * 1024;
+    const MAX_UPLOAD_BYTES = 64 * 1024 * 1024;
     req.on('data', (chunk) => {
       totalBytes += chunk.length;
       if (totalBytes <= MAX_UPLOAD_BYTES) chunks.push(chunk);
@@ -337,14 +347,14 @@ const server = http.createServer((req, res) => {
       try {
         if (totalBytes > MAX_UPLOAD_BYTES) {
           res.writeHead(413, { 'Content-Type': 'application/json; charset=utf-8' });
-          res.end(JSON.stringify({ ok: false, error: 'Слишком большой пакет файлов (макс. 32 МБ за раз).' }));
+          res.end(JSON.stringify({ ok: false, error: 'Слишком большой пакет файлов (макс. 64 МБ за раз).' }));
           return;
         }
         const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8'));
         const files = Array.isArray(parsed?.files) ? parsed.files : [];
         if (files.length === 0) {
           res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
-          res.end(JSON.stringify({ ok: false, error: 'Не выбраны изображения.' }));
+          res.end(JSON.stringify({ ok: false, error: 'Не выбраны медиафайлы.' }));
           return;
         }
 
@@ -354,7 +364,7 @@ const server = http.createServer((req, res) => {
           const b64Part = String(f?.dataUrl || '').replace(/^data:[^;]+;base64,/, '');
           if (!b64Part) continue;
           const buf = Buffer.from(b64Part, 'base64');
-          if (!hasImageMagicBytes(buf)) continue;
+          if (!hasMediaMagicBytes(buf)) continue;
           const safeName = sanitizeUploadFilename(f?.name || `ps5_${Date.now()}_${added}.jpg`);
           const targetPath = path.join(CAPTURES_ASSETS_DIR, safeName);
           if (!targetPath.startsWith(CAPTURES_ASSETS_DIR)) continue;
@@ -465,9 +475,29 @@ const server = http.createServer((req, res) => {
 
     const ext = path.extname(filePath).toLowerCase();
     const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+    const rangeHeader = req.headers.range;
+
+    if (rangeHeader && stats.size > 0) {
+      const match = /^bytes=(\d*)-(\d*)$/.exec(String(rangeHeader).trim());
+      if (match) {
+        const start = match[1] ? Math.min(Number(match[1]), stats.size - 1) : 0;
+        const end = match[2] ? Math.min(Number(match[2]), stats.size - 1) : stats.size - 1;
+        if (start <= end) {
+          res.writeHead(206, {
+            'Content-Type': contentType,
+            'Content-Range': `bytes ${start}-${end}/${stats.size}`,
+            'Accept-Ranges': 'bytes',
+            'Content-Length': end - start + 1
+          });
+          fs.createReadStream(filePath, { start, end }).pipe(res);
+          return;
+        }
+      }
+    }
 
     res.writeHead(200, {
       'Content-Type': contentType,
+      'Accept-Ranges': 'bytes',
       'Content-Length': stats.size
     });
 

@@ -1132,11 +1132,19 @@ function renderGameHeroView(item) {
       trophyCard.hidden = false;
       const allCaps = psnService.getCaptures?.("all") || [];
       const shots = allCaps.filter((c) => c.type === "screenshot");
+      const clips = allCaps.filter((c) => c.type === "video");
+      const isPsnCapLinked = Boolean(psnService.capturesMeta?.psnLinked || psnService.profile?.psnLinked);
       $("#heroTrophyLabel").textContent = "PSN Cloud Captures";
       $("#heroTrophyPct").textContent = String(allCaps.length);
-      $("#heroTrophyCounts").textContent = state.lang === "ru"
-        ? (allCaps.length > 0 ? `${shots.length} скриншотов · авто` : "ожидает NPSSO")
-        : (allCaps.length > 0 ? `${shots.length} screenshots · auto` : "awaiting NPSSO");
+      if (allCaps.length > 0) {
+        $("#heroTrophyCounts").textContent = state.lang === "ru"
+          ? `${shots.length} скрин. · ${clips.length} видео`
+          : `${shots.length} shots · ${clips.length} clips`;
+      } else {
+        $("#heroTrophyCounts").textContent = state.lang === "ru"
+          ? (isPsnCapLinked ? "PSN подключён · 0 в облаке" : "ожидает NPSSO")
+          : (isPsnCapLinked ? "PSN linked · 0 in cloud" : "awaiting NPSSO");
+      }
       $("#heroTrophyBar").style.width = allCaps.length > 0 ? "100%" : "0%";
       trophyCard.setAttribute("aria-label", state.lang === "ru" ? "Открыть галерею скриншотов PSN" : "Open PSN Captures Gallery");
     } else if (item.trophies) {
@@ -1181,6 +1189,7 @@ function renderHeroCapturesStrip(item) {
 
   const isRu = state.lang === "ru";
   const captures = psnService.getCaptures?.("all") || [];
+  const isPsnCapLinked = Boolean(psnService.capturesMeta?.psnLinked || psnService.profile?.psnLinked);
   strip.hidden = false;
 
   if (captures.length === 0) {
@@ -1189,19 +1198,23 @@ function renderHeroCapturesStrip(item) {
         <div class="ps5-hc-empty-info">
           <span class="ps5-hc-dot"></span>
           <div>
-            <div class="ps5-hc-empty-title">${isRu ? "Автосинхронизация скриншотов PlayStation Network" : "PSN Cloud Captures Auto-Sync"}</div>
+            <div class="ps5-hc-empty-title">${isRu ? "Автосинхронизация скриншотов и видео PS5" : "PS5 Screenshots & Video Auto-Sync"}</div>
             <div class="ps5-hc-empty-sub">${isRu
-              ? "Включите «Автоотправка» клипов на PS5 и укажите актуальный PSN_NPSSO для автопоявления снимков во вкладке Медиа."
-              : "Enable PS5 Auto-Upload and configure an active PSN_NPSSO secret to stream your screenshots here automatically."}</div>
+              ? (isPsnCapLinked
+                  ? "PSN подключён (в облаке Sony пока 0 снимков за последние 14 дней). Включите «Автоотправка» на PS5 и сделайте скрин/клип до 3 мин, либо загрузите файлы вручную."
+                  : "Включите «Автоотправка» клипов на PS5 и укажите актуальный PSN_NPSSO для автопоявления снимков во вкладке Медиа.")
+              : (isPsnCapLinked
+                  ? "PSN is linked (0 captures currently on Sony cloud in the last 14 days). Enable PS5 Auto-Upload and capture a shot/clip (<3 min), or upload files directly."
+                  : "Enable PS5 Auto-Upload and configure an active PSN_NPSSO secret to stream your screenshots here automatically.")}</div>
           </div>
         </div>
         <div class="ps5-hc-empty-actions">
-          <button type="button" class="ps5-btn-sec ps5-btn-sec--sm" id="btnHeroSyncPsnCaptures">${isRu ? "Настроить PSN Sync" : "PSN Sync Setup"}</button>
+          <button type="button" class="ps5-btn-sec ps5-btn-sec--sm" id="btnHeroSyncPsnCaptures">${isRu ? "Открыть галерею" : "Open Gallery"}</button>
           <button type="button" class="ps5-btn-sec ps5-btn-sec--sm" id="btnHeroRefreshCaptures">${isRu ? "Обновить" : "Refresh"}</button>
         </div>
       </div>
     `;
-    $("#btnHeroSyncPsnCaptures")?.addEventListener("click", () => openPsnSyncDetailsModal());
+    $("#btnHeroSyncPsnCaptures")?.addEventListener("click", () => openMediaGalleryModal());
     $("#btnHeroRefreshCaptures")?.addEventListener("click", async () => {
       await psnService.loadCaptures({ silent: false });
       showToast("PSN Captures", isRu ? "Статус галереи обновлён" : "Gallery status refreshed", PS5Icons.star);
@@ -1224,7 +1237,9 @@ function renderHeroCapturesStrip(item) {
     <div class="ps5-hc-grid">
       ${recent.map((cap, idx) => `
         <button type="button" class="ps5-hc-card" data-hc-idx="${idx}" title="${escapeHtml(cap.title)} · ${escapeHtml(cap.gameTitle)}">
-          <img src="${escapeHtml(cap.imageUrl)}" alt="${escapeHtml(cap.title)}" loading="eager" decoding="async" />
+          ${cap.type === "video" && (!cap.imageUrl || /\.(mp4|webm)$/i.test(cap.imageUrl))
+            ? `<video src="${escapeHtml(cap.videoUrl || cap.localVideoUrl || cap.imageUrl)}" muted playsinline preload="metadata" style="width:100%; height:100%; object-fit:cover;"></video>`
+            : `<img src="${escapeHtml(cap.imageUrl)}" alt="${escapeHtml(cap.title)}" loading="eager" decoding="async" />`}
           <div class="ps5-hc-scrim"></div>
           <div class="ps5-hc-meta">
             <span class="ps5-hc-game">${escapeHtml(cap.gameTitle)}</span>
@@ -2879,7 +2894,9 @@ function openMediaGalleryModal(options = {}) {
       <div class="ps5-mg-grid">
         ${filteredItems.map((item, idx) => `
           <div class="ps5-mg-card" data-mg-idx="${idx}" title="${escapeHtml(item.title)} (${escapeHtml(item.gameTitle)})">
-            <img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.title)}" loading="${idx < 6 ? "eager" : "lazy"}" decoding="async" />
+            ${item.type === "video" && (!item.imageUrl || /\.(mp4|webm)$/i.test(item.imageUrl))
+              ? `<video src="${escapeHtml(item.videoUrl || item.localVideoUrl || item.imageUrl)}" muted playsinline preload="metadata" style="width:100%; height:100%; object-fit:cover;"></video>`
+              : `<img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.title)}" loading="${idx < 6 ? "eager" : "lazy"}" decoding="async" />`}
             <div class="ps5-mg-trophy-badge">${escapeHtml(item.gameTitle)}</div>
             <div class="ps5-mg-date-badge">${escapeHtml(formatCaptureDate(item.takenAt))}</div>
             ${item.type === "video" ? `<div class="ps5-mg-play-badge">▶</div>` : ""}
@@ -2891,21 +2908,23 @@ function openMediaGalleryModal(options = {}) {
       <div class="ps5-mg-empty">
         <div class="ps5-mg-empty-title">
           ${allCaptures.length === 0
-            ? (isRu ? "Снимки PSN ещё не синхронизированы" : "No PSN screenshots synced yet")
+            ? (meta.psnLinked
+                ? (isRu ? "В облаке Sony пока нет снимков (0)" : "No captures in Sony Cloud yet (0)")
+                : (isRu ? "Снимки PSN ещё не синхронизированы" : "No PSN screenshots synced yet"))
             : (isRu ? "Нет элементов в выбранном фильтре" : "No captures in selected filter")}
         </div>
         <p class="ps5-mg-empty-desc">
           ${isLocalHost
             ? (isRu
-                ? "Выберите скриншоты с Mac / USB-флешки PS5 / из PlayStation App (или перетащите фото прямо сюда) — они сразу попадут в галерею без входа на сайт Sony."
-                : "Select or drop PS5 screenshots from Mac / USB / PlayStation App — they will appear instantly without Sony web sign-in.")
+                ? "На PS5 включите «Автоотправка» (Настройки → Снимки и трансляции → Снимки) или выберите/перетащите скрины (.jpg/.png/.webp) и видео (.mp4/.webm) с Mac или USB прямо сюда."
+                : "Enable PS5 Auto-Upload (Settings → Captures and Broadcasts → Captures) or drop/pick screenshots & clips (.mp4/.webm) here.")
             : (isRu
-                ? "Снимки экрана с PS5 появятся здесь автоматически сразу после синхронизации галереи владельцем."
-                : "PS5 screenshots will appear here automatically once synced by the site owner.")}
+                ? "На PS5 включите «Автоотправка» (хранит скрины и клипы до 3 мин в течение 14 дней) — новые снимки появятся здесь автоматически."
+                : "Enable PS5 Auto-Upload (stores screenshots & clips up to 3 min for 14 days) — new captures will appear here automatically.")}
         </p>
         ${isLocalHost && allCaptures.length === 0 ? `
           <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
-            <button type="button" id="btnMgPickFiles" class="ps5-btn-primary" style="padding:9px 18px; border-radius:999px; font-size:13px;">${isRu ? "Выбрать скрины (Mac / USB / PS App)" : "Pick Screenshots"}</button>
+            <button type="button" id="btnMgPickFiles" class="ps5-btn-primary" style="padding:9px 18px; border-radius:999px; font-size:13px;">${isRu ? "Выбрать скрины и видео (Mac / USB / PS App)" : "Pick Screenshots & Videos"}</button>
             <button type="button" id="btnMgRefreshEmpty" class="ps5-btn-sec ps5-btn-sec--sm">${isRu ? "Проверить обновления" : "Check Updates"}</button>
           </div>
           <div class="ps5-mg-local-sync" style="margin-top:6px;">
@@ -2925,7 +2944,7 @@ function openMediaGalleryModal(options = {}) {
 
   const html = `
     <div class="ps5-mg-shell" id="ps5MgDropZone">
-      ${isLocalHost ? `<input id="inputLocalFilesUpload" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden />` : ""}
+      ${isLocalHost ? `<input id="inputLocalFilesUpload" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple hidden />` : ""}
       <div class="ps5-mg-tabs-row">
         <div class="ps5-mg-tabs">
           <button type="button" class="ps5-mg-tab${filter === "all" ? " active" : ""}" data-mg-filter="all">${isRu ? `Все (${allCaptures.length})` : `All (${allCaptures.length})`}</button>
@@ -3058,16 +3077,22 @@ function openMediaLightbox(item) {
   SoundEngine.takeScreenshot();
 
   const imgSrc = item.imageUrl || item.localUrl || "";
+  const videoSrc = item.type === "video" ? (item.videoUrl || item.localVideoUrl || (/\.(mp4|webm)$/i.test(imgSrc) ? imgSrc : "")) : "";
+  const mediaSrc = videoSrc || imgSrc;
   const gameTitle = item.gameTitle || item.game || "PlayStation 5";
   const resText = item.width && item.height ? `${item.width}×${item.height}` : "PSN Cloud HD/4K";
   const sizeKb = item.fileSize ? `${(item.fileSize / 1024 / 1024).toFixed(2)} MB` : "—";
   const dateText = formatCaptureDate(item.takenAt || item.date);
 
+  const playerHtml = videoSrc
+    ? `<video src="${escapeHtml(videoSrc)}" ${imgSrc && !/\.(mp4|webm)$/i.test(imgSrc) ? `poster="${escapeHtml(imgSrc)}"` : ""} controls autoplay playsinline loop style="width:100%; height:100%; object-fit:contain;"></video>`
+    : `<img src="${escapeHtml(imgSrc)}" style="width:100%; height:100%; object-fit:contain;" alt="${escapeHtml(item.title)}" />`;
+
   const html = `
     <div style="display:flex; flex-direction:column; gap:14px; width:100%;">
       <div style="position:relative; width:100%; aspect-ratio:16/9; border-radius:14px; overflow:hidden; background:#000; box-shadow:0 14px 40px rgba(0,0,0,0.8);">
-        <img src="${escapeHtml(imgSrc)}" style="width:100%; height:100%; object-fit:contain;" alt="${escapeHtml(item.title)}" />
-        <div style="position:absolute; bottom:12px; left:12px; padding:4px 10px; border-radius:6px; background:rgba(0,0,0,0.8); color:#ffffff; font-size:12px; font-weight:600; border:1px solid rgba(255,255,255,0.2);">
+        ${playerHtml}
+        <div style="position:absolute; bottom:12px; left:12px; padding:4px 10px; border-radius:6px; background:rgba(0,0,0,0.8); color:#ffffff; font-size:12px; font-weight:600; border:1px solid rgba(255,255,255,0.2); pointer-events:none;">
           ${escapeHtml(gameTitle)}
         </div>
       </div>
@@ -3076,25 +3101,26 @@ function openMediaLightbox(item) {
         <div class="modal-spec-box"><span class="spec-label">${isRu ? "Игра" : "Game"}</span><span class="spec-val">${escapeHtml(gameTitle)}</span></div>
         <div class="modal-spec-box"><span class="spec-label">${isRu ? "Разрешение" : "Resolution"}</span><span class="spec-val">${escapeHtml(resText)}</span></div>
         <div class="modal-spec-box"><span class="spec-label">${isRu ? "Дата снимка" : "Date"}</span><span class="spec-val">${escapeHtml(dateText)}</span></div>
-        <div class="modal-spec-box"><span class="spec-label">${isRu ? "Размер / Тип" : "Size / Format"}</span><span class="spec-val">${escapeHtml(`${sizeKb} · ${item.fileType || "image/jpeg"}`)}</span></div>
+        <div class="modal-spec-box"><span class="spec-label">${isRu ? "Размер / Тип" : "Size / Format"}</span><span class="spec-val">${escapeHtml(`${sizeKb} · ${item.fileType || (videoSrc ? "video/mp4" : "image/jpeg")}`)}</span></div>
       </div>
     </div>
   `;
 
   openModal({
-    tag: "PSN CAPTURE PREVIEW",
+    tag: videoSrc ? "PSN VIDEO CLIP" : "PSN CAPTURE PREVIEW",
     title: item.title || gameTitle,
     subtitle: gameTitle,
     content: html,
     isWide: true,
     actions: [
       {
-        text: isRu ? "Скачать снимок" : "Download Image",
+        text: videoSrc ? (isRu ? "Скачать видео" : "Download Video") : (isRu ? "Скачать снимок" : "Download Image"),
         primary: false,
         onClick: () => {
           const a = document.createElement("a");
-          a.href = imgSrc;
-          a.download = `${(item.title || "psn_capture").replace(/[^a-z0-9_-]/gi, "_")}.jpg`;
+          a.href = mediaSrc;
+          const ext = videoSrc ? (/\.webm/i.test(videoSrc) ? "webm" : "mp4") : "jpg";
+          a.download = `${(item.title || "psn_capture").replace(/[^a-z0-9_-]/gi, "_")}.${ext}`;
           a.click();
         }
       },

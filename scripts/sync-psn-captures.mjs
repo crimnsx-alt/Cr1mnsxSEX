@@ -22,6 +22,7 @@ const DATA_DIR = path.join(ROOT_DIR, 'data');
 const CAPTURES_JSON_PATH = path.join(DATA_DIR, 'psn-captures.json');
 const CAPTURES_ASSETS_DIR = path.join(ROOT_DIR, 'assets', 'psn', 'captures');
 const MAX_STORED_CAPTURES = 100;
+const MAX_VIDEO_DOWNLOAD_BYTES = 45 * 1024 * 1024;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -136,6 +137,38 @@ async function downloadCaptureImage(imageUrl, captureId) {
   }
 }
 
+async function downloadCaptureVideo(videoUrl, captureId) {
+  if (!videoUrl || !/^https?:\/\//i.test(videoUrl)) return null;
+  if (!fs.existsSync(CAPTURES_ASSETS_DIR)) fs.mkdirSync(CAPTURES_ASSETS_DIR, { recursive: true });
+
+  const safeId = sanitizeFileId(captureId);
+  for (const ext of ['mp4', 'webm']) {
+    const existingDisk = path.join(CAPTURES_ASSETS_DIR, `${safeId}.${ext}`);
+    if (fs.existsSync(existingDisk) && fs.statSync(existingDisk).size > 0) {
+      return `assets/psn/captures/${safeId}.${ext}`;
+    }
+  }
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 30000);
+    const res = await fetch(videoUrl, { signal: controller.signal, timeoutMs: 30000 });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const lenHdr = Number(res.headers.get('content-length') || 0);
+    if (lenHdr > MAX_VIDEO_DOWNLOAD_BYTES) return null;
+    const ct = (res.headers.get('content-type') || '').toLowerCase();
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length === 0 || buf.length > MAX_VIDEO_DOWNLOAD_BYTES) return null;
+    const ext = ct.includes('webm') || /\.webm(\?|$)/i.test(videoUrl) ? 'webm' : 'mp4';
+    const relPath = `assets/psn/captures/${safeId}.${ext}`;
+    fs.writeFileSync(path.join(ROOT_DIR, relPath), buf);
+    return relPath;
+  } catch (_) {
+    return null;
+  }
+}
+
 export async function fetchCloudMediaDocuments(accessToken, maxPages = 3) {
   const headers = buildPsnHeaders(accessToken);
   const docs = [];
@@ -193,21 +226,43 @@ export async function syncPsnCapturesWithToken(accessToken, { onlineId } = {}) {
       (!isVideo ? raw.downloadUrl || raw.url : '') ||
       '';
 
-    if (!inlineImageUrl) {
+    let inlineVideoUrl = isVideo
+      ? (
+          raw.downloadUrl ||
+          raw.videoUrl ||
+          raw.streamingUrl ||
+          raw.tokenizedUrls?.downloadUrl ||
+          raw.tokenizedUrls?.videoUrl ||
+          raw.tokenizedUrls?.streamingUrl ||
+          ''
+        )
+      : '';
+
+    if (!inlineImageUrl || (isVideo && !inlineVideoUrl)) {
       await sleep(90);
       const urlData = await resolveUgcUrls(id, headers);
       if (urlData) {
-        inlineImageUrl =
-          urlData.screenshotUrl ||
-          urlData.thumbnailUrl ||
-          urlData.streamingPreviewImage ||
-          (!isVideo ? urlData.downloadUrl : '') ||
-          '';
+        if (!inlineImageUrl) {
+          inlineImageUrl =
+            urlData.screenshotUrl ||
+            urlData.thumbnailUrl ||
+            urlData.streamingPreviewImage ||
+            (!isVideo ? urlData.downloadUrl : '') ||
+            '';
+        }
+        if (isVideo && !inlineVideoUrl) {
+          inlineVideoUrl =
+            urlData.downloadUrl ||
+            urlData.videoUrl ||
+            urlData.streamingUrl ||
+            '';
+        }
       }
     }
 
     const localUrl = await downloadCaptureImage(inlineImageUrl, id);
-    if (!localUrl) continue;
+    const localVideoUrl = isVideo ? await downloadCaptureVideo(inlineVideoUrl, id) : null;
+    if (!localUrl && !localVideoUrl) continue;
 
     normalized.push({
       id,
@@ -223,7 +278,8 @@ export async function syncPsnCapturesWithToken(accessToken, { onlineId } = {}) {
       height: Number(raw.height || 0),
       isSpoiler: !!raw.isSpoiler,
       durationSec: Number(raw.duration || raw.durationSec || 0),
-      localUrl
+      localUrl: localUrl || localVideoUrl,
+      ...(localVideoUrl ? { localVideoUrl } : {})
     });
   }
 

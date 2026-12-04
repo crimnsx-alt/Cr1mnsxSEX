@@ -59,24 +59,29 @@ class PsnTrophyService {
   _normalizeCaptures(rawList = []) {
     if (!Array.isArray(rawList)) return [];
     return rawList
-      .filter((cap) => cap && cap.id && (cap.imageUrl || cap.localUrl))
-      .map((cap) => ({
-        id: String(cap.id),
-        type: cap.type === "video" ? "video" : "screenshot",
-        title: cap.title || cap.gameTitle || "PS5 Capture",
-        gameTitle: cap.gameTitle || "PlayStation 5",
-        titleId: cap.titleId || "",
-        npCommId: cap.npCommId || "",
-        takenAt: cap.takenAt || null,
-        fileSize: Number(cap.fileSize || 0),
-        fileType: cap.fileType || (cap.type === "video" ? "video/mp4" : "image/jpeg"),
-        width: Number(cap.width || 0),
-        height: Number(cap.height || 0),
-        isSpoiler: !!cap.isSpoiler,
-        durationSec: Number(cap.durationSec || 0),
-        localUrl: cap.localUrl || "",
-        imageUrl: cap.imageUrl || cap.localUrl || ""
-      }));
+      .filter((cap) => cap && cap.id && (cap.imageUrl || cap.localUrl || cap.videoUrl || cap.localVideoUrl))
+      .map((cap) => {
+        const isVideo = cap.type === "video" || /\.(mp4|webm)$/i.test(String(cap.localVideoUrl || cap.videoUrl || cap.localUrl || ""));
+        return {
+          id: String(cap.id),
+          type: isVideo ? "video" : "screenshot",
+          title: cap.title || cap.gameTitle || (isVideo ? "PS5 Video Clip" : "PS5 Capture"),
+          gameTitle: cap.gameTitle || "PlayStation 5",
+          titleId: cap.titleId || "",
+          npCommId: cap.npCommId || "",
+          takenAt: cap.takenAt || null,
+          fileSize: Number(cap.fileSize || 0),
+          fileType: cap.fileType || (isVideo ? "video/mp4" : "image/jpeg"),
+          width: Number(cap.width || 0),
+          height: Number(cap.height || 0),
+          isSpoiler: !!cap.isSpoiler,
+          durationSec: Number(cap.durationSec || 0),
+          localUrl: cap.localUrl || "",
+          imageUrl: cap.imageUrl || cap.localUrl || "",
+          localVideoUrl: cap.localVideoUrl || "",
+          videoUrl: cap.videoUrl || cap.localVideoUrl || ""
+        };
+      });
   }
 
   _hydrateCapturesSnapshotSync() {
@@ -420,7 +425,9 @@ class PsnTrophyService {
             mergedById.set(item.id, {
               ...cur,
               localUrl: cur.localUrl || item.localUrl,
-              imageUrl: cur.localUrl || item.localUrl || cur.imageUrl || item.imageUrl
+              imageUrl: cur.localUrl || item.localUrl || cur.imageUrl || item.imageUrl,
+              localVideoUrl: cur.localVideoUrl || item.localVideoUrl,
+              videoUrl: cur.localVideoUrl || item.localVideoUrl || cur.videoUrl || item.videoUrl
             });
           }
         }
@@ -489,7 +496,7 @@ class PsnTrophyService {
   async uploadLocalCaptures(fileList) {
     const rawFiles = Array.from(fileList || []).filter((f) => f && f.size > 0);
     if (rawFiles.length === 0) {
-      throw new Error("Выберите хотя бы одно изображение (.jpg, .png, .webp).");
+      throw new Error("Выберите хотя бы один скриншот (.jpg, .png, .webp) или видео (.mp4, .webm).");
     }
 
     const toDataUrl = (file) => new Promise((resolve, reject) => {
