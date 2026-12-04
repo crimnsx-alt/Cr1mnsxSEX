@@ -233,7 +233,8 @@ export function parseBrawlTimePublicHtml(html, prevPlayer = null, tag = BRAWL_TA
   const trophies = cleanNum(trophiesMatch[1]);
   if (!trophies) return null;
 
-  const clubMatch = text.match(/\bClub\s+(.+?)\s+Trophies\b/i);
+  const normalizedTag = String(tag || prevPlayer?.tag || BRAWL_TAG).replace(/^#/, "").toUpperCase();
+  const clubMatch = text.match(new RegExp(`Tag\\s+#?${normalizedTag}\\s+Club\\s+(.+?)\\s+Trophies\\b`, "i"));
   const rankedMatch = text.match(/\bRanked\s+([\d,]+)\s+([\d,]+)\s+season best\s*[·•]\s*([\d,]+)\s+best/i);
   const fameMatch = text.match(/\bFame\s+([\d,]+)\b/i);
   const v3Match = text.match(/\b3v3 Wins\s+([\d,]+)\b/i);
