@@ -178,6 +178,99 @@ export function parseSupercellBattleTime(rawTime) {
   return `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}.${m[7] || "000"}Z`;
 }
 
+export function sanitizeVikeValue(value) {
+  if (typeof value === "string") {
+    if (value === "!undefined") return undefined;
+    if (value.startsWith("!Date:")) return value.slice(6);
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map(sanitizeVikeValue).filter((item) => item !== undefined);
+  }
+  if (value && typeof value === "object") {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) {
+      const cleaned = sanitizeVikeValue(v);
+      if (cleaned !== undefined) out[k] = cleaned;
+    }
+    return out;
+  }
+  return value;
+}
+
+/**
+ * Extracts live Brawl Stars player telemetry from Brawl Time Ninja HTML.
+ * Uses embedded `piniaState.brawlstars.player` when full script arrives, or SSR stat blocks cleanly otherwise.
+ */
+export function parseBrawlTimePublicHtml(html, prevPlayer = null, tag = BRAWL_TAG) {
+  const rawHtml = String(html || "");
+  if (!rawHtml || rawHtml.length < 1000) return null;
+
+  for (const m of rawHtml.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)) {
+    const body = m[1];
+    if (!body || !body.includes('"piniaState"') || !body.includes('"brawlstars"')) continue;
+    try {
+      const parsed = JSON.parse(body);
+      const rawPlayer = parsed?.piniaState?.brawlstars?.player;
+      if (rawPlayer?.tag) return sanitizeVikeValue(rawPlayer);
+    } catch (_) {}
+  }
+
+  const si = rawHtml.indexOf('{"vueQueryState"');
+  const bi = rawHtml.indexOf("<body");
+  const slice = rawHtml.slice(bi >= 0 ? bi : 0, si > 0 ? si : rawHtml.length);
+  const text = slice
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, " ");
+
+  const cleanNum = (val) => Number(String(val || "").replace(/[^\d]/g, ""));
+  const trophiesMatch = text.match(/\bTrophies\s+([\d,.\s]+?)\s+(?:Ranked|Fame|3v3)/i);
+  if (!trophiesMatch) return null;
+  const trophies = cleanNum(trophiesMatch[1]);
+  if (!trophies) return null;
+
+  const clubMatch = text.match(/\bClub\s+(.+?)\s+Trophies\b/i);
+  const rankedMatch = text.match(/\bRanked\s+([\d,]+)\s+([\d,]+)\s+season best\s*[·•]\s*([\d,]+)\s+best/i);
+  const fameMatch = text.match(/\bFame\s+([\d,]+)\b/i);
+  const v3Match = text.match(/\b3v3 Wins\s+([\d,]+)\b/i);
+  const sdMatch = text.match(/\bShowdown Wins\s+([\d,]+)\s*[·•]\s*([\d,]+)\b/i);
+  const expMatch = text.match(/\bEXP Level\s+([\d,]+)\b/i);
+  const highestFaq = text.match(/has\s+([\d,]+)\s+highest trophies/i);
+
+  const patch = {
+    ...(prevPlayer || {}),
+    tag: String(tag || prevPlayer?.tag || BRAWL_TAG).replace(/^#/, "").toUpperCase(),
+    trophies,
+    highestTrophies: Math.max(
+      highestFaq ? cleanNum(highestFaq[1]) : 0,
+      trophies,
+      prevPlayer?.highestTrophies || 0
+    ),
+    lastUpdated: new Date().toISOString()
+  };
+
+  if (clubMatch && clubMatch[1].trim()) {
+    patch.club = { ...(prevPlayer?.club || {}), name: clubMatch[1].trim() };
+  }
+  if (rankedMatch) {
+    patch.rankedElo = cleanNum(rankedMatch[1]);
+    patch.highestSeasonRankedElo = cleanNum(rankedMatch[2]);
+    patch.highestAllTimeRankedElo = cleanNum(rankedMatch[3]);
+  }
+  if (fameMatch) patch.fame = cleanNum(fameMatch[1]);
+  if (v3Match) patch["3vs3Victories"] = cleanNum(v3Match[1]);
+  if (sdMatch) {
+    patch.soloVictories = cleanNum(sdMatch[1]);
+    patch.duoVictories = cleanNum(sdMatch[2]);
+  }
+  if (expMatch) patch.expLevel = cleanNum(expMatch[1]);
+  return patch;
+}
+
 /**
  * Normalizes either our curated JSON snapshot OR official Supercell `/players` + `/battlelog`
  * responses into the unified format used across the UI, preserving any richer local metadata
@@ -323,6 +416,7 @@ class BrawlStarsService {
     this._lastPayloadSig = "";
     this._trophiesBridgeExported = false;
     this._visibilityHooked = false;
+    this._lastPublicRelayAt = 0;
 
     this.initBaselineData();
   }
@@ -338,9 +432,12 @@ class BrawlStarsService {
       p.trophies || 0,
       p.highestTrophies || 0,
       p.rankedElo || 0,
+      p.fame || 0,
       p.expLevel || 0,
       p.totalPrestigeLevel || 0,
       p["3vs3Victories"] || 0,
+      p.soloVictories || 0,
+      p.duoVictories || 0,
       bCount,
       bSum,
       latestTs,
@@ -488,7 +585,7 @@ class BrawlStarsService {
       } catch (_) {}
     }
 
-    // Tier 3: Static snapshot updated by GitHub Actions (cache-busted for live GH Pages reload)
+    // Tier 3: Static snapshot updated by GitHub Actions / local sync
     if (!freshData) {
       try {
         const res = await fetch(`assets/brawl/initial_player_data.json?t=${Date.now()}`, { cache: "no-store" });
@@ -498,6 +595,34 @@ class BrawlStarsService {
           if (parsed) {
             freshData = parsed;
             sourceUsed = json._liveSource || "snapshot";
+          }
+        }
+      } catch (_) {}
+    }
+
+    // Tier 4: Zero-token public live relay (for GitHub Pages, static HTTP servers & standalone file://)
+    const needsPublicRelay = !proxyBase && sourceUsed !== "local-api";
+    const nowMs = Date.now();
+    if (needsPublicRelay && (force || nowMs - this._lastPublicRelayAt > 90000)) {
+      this._lastPublicRelayAt = nowMs;
+      try {
+        const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), 9000) : null;
+        const targetProfile = `https://brawltime.ninja/profile/${encodeURIComponent(this.tag)}`;
+        const relayUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(targetProfile)}&_=${nowMs}`;
+        const res = await fetch(relayUrl, {
+          cache: "no-store",
+          ...(controller ? { signal: controller.signal } : {})
+        });
+        if (timer) clearTimeout(timer);
+        if (res.ok) {
+          const html = await res.text();
+          const basePlayer = freshData || this.player;
+          const publicPatch = parseBrawlTimePublicHtml(html, basePlayer, this.tag);
+          const parsed = publicPatch ? normalizeBrawlPayload(publicPatch, basePlayer, null) : null;
+          if (parsed) {
+            freshData = parsed;
+            sourceUsed = "brawltime-relay";
           }
         }
       } catch (_) {}

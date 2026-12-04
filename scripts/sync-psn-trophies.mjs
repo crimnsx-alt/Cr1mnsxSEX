@@ -9,7 +9,8 @@
 
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
+import { netFetch as fetch } from './net-fetch.mjs';
 import { cachePsnIconsInDataset } from './cache-icons.mjs';
 import {
   resolvePsnTokens,
@@ -288,13 +289,15 @@ async function syncToSupabase(payload) {
 }
 
 /**
- * Main Execution
+ * Main Execution / Reusable Sync Function
  */
-async function main() {
+export async function syncPsnTrophies({
+  npsso: explicitNpsso = '',
+  refreshToken: explicitRefresh = ''
+} = {}) {
   console.log('=== PlayStation Network Trophy & Capture Sync Worker ===');
-  const argToken = extractNpssoFromInput(process.argv[2] || '');
-  const npsso = argToken || extractNpssoFromInput(process.env.PSN_NPSSO || '');
-  const refreshToken = process.env.PSN_REFRESH_TOKEN?.trim() || '';
+  const npsso = extractNpssoFromInput(explicitNpsso) || extractNpssoFromInput(process.env.PSN_NPSSO || '');
+  const refreshToken = String(explicitRefresh || process.env.PSN_REFRESH_TOKEN || '').trim();
 
   try {
     const startTime = Date.now();
@@ -368,22 +371,22 @@ async function main() {
     }
 
     console.log('=== Sync completed successfully! ===');
+    return { ok: true, skipped: false, payload: slimPayload };
   } catch (err) {
     if (!npsso && !refreshToken && /missing|Нет активного PSN токена/i.test(err.message)) {
       console.log('\n[NOTICE] PSN_NPSSO / PSN_REFRESH_TOKEN not set and no active .psn-session.json found.');
       if (fs.existsSync(TROPHIES_JSON_PATH)) {
         console.log(`Current cached dataset exists at: ${TROPHIES_JSON_PATH}`);
         ensureEmptyCapturesManifest();
-        return;
+        return { ok: false, skipped: true, reason: err.message };
       }
       const defaultData = getBaseDataset();
       if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
       fs.writeFileSync(TROPHIES_JSON_PATH, JSON.stringify(defaultData, null, 2), 'utf8');
       ensureEmptyCapturesManifest();
-      return;
+      return { ok: false, skipped: true, reason: err.message };
     }
-    console.error('SYNC ERROR:', err.message);
-    process.exit(1);
+    throw err;
   }
 }
 
@@ -535,4 +538,11 @@ function getBaseDataset() {
   };
 }
 
-main();
+const isMainModule = Boolean(process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href);
+if (isMainModule) {
+  const argToken = extractNpssoFromInput(process.argv[2] || '');
+  syncPsnTrophies({ npsso: argToken }).catch((err) => {
+    console.error('SYNC ERROR:', err.message);
+    process.exit(1);
+  });
+}

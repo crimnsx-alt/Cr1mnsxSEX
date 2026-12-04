@@ -11,7 +11,9 @@
 
 import fs from "fs";
 import path from "path";
-import { fileURLToPath } from "url";
+import { fileURLToPath, pathToFileURL } from "url";
+import { netFetch } from "./net-fetch.mjs";
+import { fetchBrawlTimePlayer } from "./brawl-public-sync.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -76,9 +78,11 @@ function mergePlayerData(existing, rawPlayer, rawBattlelog) {
     Object.assign(nextBrawlers, prevBrawlers);
   }
 
-  let battles = prev.battles || [];
+  let battles = Array.isArray(rawPlayer.battles) && rawPlayer.battles.length > 0
+    ? rawPlayer.battles.slice(0, 25)
+    : (prev.battles || []);
   const items = rawBattlelog?.items || (Array.isArray(rawBattlelog) ? rawBattlelog : null);
-  if (Array.isArray(items) && items.length > 0) {
+  if (Array.isArray(items) && items.length > 0 && items[0]?.battle) {
     battles = items.slice(0, 25).map((item) => {
       const bInfo = item.battle || {};
       const resultStr = bInfo.result || (bInfo.rank ? `Rank ${bInfo.rank}` : "match");
@@ -123,6 +127,7 @@ function mergePlayerData(existing, rawPlayer, rawBattlelog) {
 
   return {
     ...prev,
+    ...rawPlayer,
     tag: cleanTag(rawPlayer.tag || BRAWL_TAG),
     name: rawPlayer.name || prev.name || "Cr1mnsx",
     nameColor: rawPlayer.nameColor || prev.nameColor,
@@ -146,15 +151,11 @@ function mergePlayerData(existing, rawPlayer, rawBattlelog) {
   };
 }
 
-async function main() {
-  console.log(`=== Brawl Stars Live Sync Worker (#${BRAWL_TAG}) ===`);
+export async function syncBrawlProfile({ tag = BRAWL_TAG } = {}) {
+  const cleanTag = String(tag || BRAWL_TAG).replace(/^#/, "").toUpperCase();
+  console.log(`=== Brawl Stars Live Sync Worker (#${cleanTag}) ===`);
   const token = process.env.BRAWL_API_TOKEN?.trim();
   const proxyUrl = process.env.BRAWL_PROXY_URL?.trim();
-
-  if (!token && !proxyUrl) {
-    console.log("[NOTICE] Neither BRAWL_API_TOKEN nor BRAWL_PROXY_URL is configured. Skipping remote Brawl Stars fetch.");
-    return;
-  }
 
   let existing = {};
   if (fs.existsSync(SNAPSHOT_PATH)) {
@@ -165,17 +166,19 @@ async function main() {
 
   let rawPlayer = null;
   let rawBattlelog = null;
+  let source = "snapshot";
 
   if (proxyUrl) {
-    const target = `${proxyUrl.replace(/\/+$/, "")}/api/brawl/player?tag=${BRAWL_TAG}`;
+    const target = `${proxyUrl.replace(/\/+$/, "")}/api/brawl/player?tag=${cleanTag}`;
     console.log(`Fetching from live proxy: ${target}`);
-    const res = await fetch(target);
+    const res = await netFetch(target);
     if (!res.ok) throw new Error(`Proxy responded ${res.status}`);
     const json = await res.json();
     rawPlayer = json.player || json;
     rawBattlelog = json.battlelog || null;
-  } else {
-    const encoded = encodeURIComponent(`#${BRAWL_TAG}`);
+    source = "proxy";
+  } else if (token) {
+    const encoded = encodeURIComponent(`#${cleanTag}`);
     const headers = {
       Authorization: `Bearer ${token}`,
       Accept: "application/json"
@@ -184,33 +187,45 @@ async function main() {
       ? [process.env.BRAWL_API_BASE.trim().replace(/\/+$/, "")]
       : ["https://api.brawlstars.com/v1", "https://bsproxy.royaleapi.dev/v1"];
 
-    let lastErr = null;
     for (const base of bases) {
-      const pRes = await fetch(`${base}/players/${encoded}`, { headers });
+      const pRes = await netFetch(`${base}/players/${encoded}`, { headers });
       if (pRes.ok) {
         rawPlayer = await pRes.json();
-        const bRes = await fetch(`${base}/players/${encoded}/battlelog`, { headers });
+        const bRes = await netFetch(`${base}/players/${encoded}/battlelog`, { headers });
         if (bRes.ok) {
           rawBattlelog = await bRes.json();
         } else {
           console.warn(`[WARN] Brawl API /battlelog (${base}) responded ${bRes.status}`);
         }
+        source = "supercell-official";
         break;
       }
-      lastErr = `Supercell API /players (${base}) failed (${pRes.status}): ${await pRes.text()}`;
-      if (pRes.status !== 403) break;
+      if (pRes.status !== 403) {
+        console.warn(`[WARN] Supercell API /players (${base}) failed (${pRes.status})`);
+        break;
+      }
     }
-    if (!rawPlayer) {
-      throw new Error(lastErr || "Failed to fetch Brawl Stars profile");
-    }
+  }
+
+  // Zero-token public fallback: Brawl Time Ninja SSR payload (live trophies, ranked, 108+ brawlers, 25 battles)
+  if (!rawPlayer) {
+    console.log("Fetching zero-token live Brawl Stars stats from Brawl Time Ninja...");
+    const pub = await fetchBrawlTimePlayer(cleanTag);
+    rawPlayer = pub.player;
+    rawBattlelog = null;
+    source = pub._liveSource || "brawltime-public";
   }
 
   const merged = mergePlayerData(existing, rawPlayer, rawBattlelog);
   fs.writeFileSync(SNAPSHOT_PATH, `${JSON.stringify(merged, null, 2)}\n`, "utf8");
-  console.log(`✓ Synced #${merged.tag} (${merged.trophies} trophies, ${Object.keys(merged.brawlers || {}).length} brawlers, ${(merged.battles || []).length} battles)`);
+  console.log(`✓ Synced #${merged.tag} via ${source} (${merged.trophies} trophies, ${Object.keys(merged.brawlers || {}).length} brawlers, ${(merged.battles || []).length} battles)`);
+  return merged;
 }
 
-main().catch((err) => {
-  console.error("BRAWL SYNC ERROR:", err.message);
-  process.exit(1);
-});
+const isMain = Boolean(process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href);
+if (isMain) {
+  syncBrawlProfile().catch((err) => {
+    console.error("BRAWL SYNC ERROR:", err.message);
+    process.exit(1);
+  });
+}

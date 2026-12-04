@@ -457,16 +457,18 @@ class PsnTrophyService {
   }
 
   async syncCapturesFromNpsso(npsso) {
+    const cleanNpsso = String(npsso || "").trim();
     const res = await fetch("/api/psn/captures/sync", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ npsso: String(npsso || "").trim() })
+      body: JSON.stringify({ npsso: cleanNpsso })
     });
     const data = await res.json();
     if (!res.ok || !data?.ok) {
       throw new Error(data?.error || `HTTP ${res.status}`);
     }
     await this.loadCaptures({ silent: false });
+    this.loadData({ silent: true }).catch(() => {});
     return data.manifest;
   }
 

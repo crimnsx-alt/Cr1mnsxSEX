@@ -8,6 +8,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
+import { netFetch as fetch } from './net-fetch.mjs';
 import {
   resolvePsnTokens,
   extractNpssoFromInput,

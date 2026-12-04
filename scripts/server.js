@@ -2,6 +2,9 @@ import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { netFetch as fetch } from './net-fetch.mjs';
+import { syncBrawlProfile } from './sync-brawl-profile.mjs';
+import { syncPsnTrophies } from './sync-psn-trophies.mjs';
 import {
   syncPsnCapturesWithNpsso,
   syncPsnCapturesAuto
@@ -16,7 +19,7 @@ import {
   syncTelegramCaptures,
   normalizeTelegramChannelHandle
 } from './sync-telegram-captures.mjs';
-import { readPsnSession } from './psn-oauth.mjs';
+import { extractNpssoFromInput, readPsnSession } from './psn-oauth.mjs';
 
 function assertLoopbackOwner(req, res, errorMsg = 'Доступ разрешён только локально владельцу.') {
   const remoteIp = req.socket?.remoteAddress || '';
@@ -37,6 +40,9 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 const PORT = 8080;
 let lastAutoCaptureSyncAt = 0;
 let autoCaptureSyncPromise = null;
+let lastAutoTrophySyncAt = 0;
+let autoTrophySyncPromise = null;
+const brawlLiveCache = { tag: '', at: 0, promise: null, data: null };
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -131,16 +137,57 @@ const server = http.createServer((req, res) => {
       return;
     }
 
-    serveFallback();
+    // Zero-token live fallback: Brawl Time Ninja public telemetry (20s server cache + updates snapshot)
+    const now = Date.now();
+    if (brawlLiveCache.tag === tag && brawlLiveCache.data && now - brawlLiveCache.at < 20000) {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify(brawlLiveCache.data));
+      return;
+    }
+
+    if (!brawlLiveCache.promise || brawlLiveCache.tag !== tag) {
+      brawlLiveCache.tag = tag;
+      brawlLiveCache.promise = syncBrawlProfile({ tag })
+        .then((merged) => {
+          brawlLiveCache.data = merged;
+          brawlLiveCache.at = Date.now();
+          return merged;
+        })
+        .finally(() => {
+          brawlLiveCache.promise = null;
+        });
+    }
+
+    brawlLiveCache.promise
+      .then((merged) => {
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify(merged));
+      })
+      .catch(serveFallback);
     return;
   }
 
-  // Dedicated PSN profile endpoint (serves live proxy or synced PSN dataset when psnLinked is active)
+  // Dedicated PSN profile endpoint (serves live proxy, auto-refreshed OAuth session, or synced PSN dataset)
   if (reqPath === '/api/psn/profile') {
     const reqUrl = new URL(req.url, `http://127.0.0.1:${PORT}`);
     const onlineId = reqUrl.searchParams.get('onlineId') || '';
     const psnProxyUrl = process.env.PSN_PROXY_URL?.trim();
     const psnJsonPath = path.join(ROOT_DIR, 'data', 'psn-trophies.json');
+
+    const serveDiskPsn = () => {
+      if (fs.existsSync(psnJsonPath)) {
+        try {
+          const parsed = JSON.parse(fs.readFileSync(psnJsonPath, 'utf8'));
+          if (parsed?.profile?.psnLinked) {
+            res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+            res.end(JSON.stringify(parsed));
+            return;
+          }
+        } catch (_) {}
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ unlinked: true, onlineId }));
+    };
 
     if (psnProxyUrl) {
       const qs = onlineId ? `?onlineId=${encodeURIComponent(onlineId)}` : '';
@@ -151,26 +198,62 @@ const server = http.createServer((req, res) => {
           res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
           res.end(JSON.stringify(data));
         })
-        .catch(() => {
-          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-          res.end(JSON.stringify({ unlinked: true }));
-        });
+        .catch(serveDiskPsn);
       return;
     }
 
-    if (fs.existsSync(psnJsonPath)) {
-      try {
-        const parsed = JSON.parse(fs.readFileSync(psnJsonPath, 'utf8'));
-        if (parsed?.profile?.psnLinked) {
+    const envNpsso = process.env.PSN_NPSSO?.trim();
+    const envRefresh = process.env.PSN_REFRESH_TOKEN?.trim();
+    const localSession = readPsnSession();
+    const hasPsnCreds = Boolean(envNpsso || envRefresh || localSession?.refreshToken || localSession?.npsso);
+    if (hasPsnCreds && Date.now() - lastAutoTrophySyncAt > 60000) {
+      lastAutoTrophySyncAt = Date.now();
+      if (!autoTrophySyncPromise) {
+        autoTrophySyncPromise = syncPsnTrophies()
+          .catch(() => null)
+          .finally(() => { autoTrophySyncPromise = null; });
+      }
+      autoTrophySyncPromise.then((result) => {
+        if (result?.ok && result.payload) {
           res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-          res.end(JSON.stringify(parsed));
-          return;
+          res.end(JSON.stringify(result.payload));
+        } else {
+          serveDiskPsn();
         }
-      } catch (_) {}
+      });
+      return;
     }
 
-    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-    res.end(JSON.stringify({ unlinked: true, onlineId }));
+    serveDiskPsn();
+    return;
+  }
+
+  // On-demand local PSN Trophy + Capture sync using NPSSO once (loopback localhost only)
+  if (reqPath === '/api/psn/profile/sync' && req.method === 'POST') {
+    if (!assertLoopbackOwner(req, res)) return;
+    const chunks = [];
+    let totalBytes = 0;
+    req.on('data', (chunk) => {
+      totalBytes += chunk.length;
+      if (totalBytes <= 8192) chunks.push(chunk);
+    });
+    req.on('end', async () => {
+      try {
+        const npsso = extractNpssoFromInput(Buffer.concat(chunks).toString('utf8'));
+        if (!npsso || npsso.length < 20) {
+          res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: 'Некорректный NPSSO токен' }));
+          return;
+        }
+        const result = await syncPsnTrophies({ npsso });
+        lastAutoTrophySyncAt = Date.now();
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: true, payload: result?.payload || null }));
+      } catch (err) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
+    });
     return;
   }
 
@@ -343,6 +426,12 @@ const server = http.createServer((req, res) => {
           return;
         }
         const manifest = await syncPsnCapturesWithNpsso(npsso);
+        lastAutoTrophySyncAt = Date.now();
+        if (!autoTrophySyncPromise) {
+          autoTrophySyncPromise = syncPsnTrophies({ npsso })
+            .catch(() => null)
+            .finally(() => { autoTrophySyncPromise = null; });
+        }
         res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
         res.end(JSON.stringify({ ok: true, manifest }));
       } catch (err) {

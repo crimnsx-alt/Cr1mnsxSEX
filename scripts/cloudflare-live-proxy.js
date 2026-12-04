@@ -114,6 +114,44 @@ function getAllowedOrigins(env) {
   return DEFAULT_ALLOWED_ORIGINS;
 }
 
+function sanitizeVikePayload(value) {
+  if (typeof value === "string") {
+    if (value === "!undefined") return undefined;
+    if (value.startsWith("!Date:")) return value.slice(6);
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map(sanitizeVikePayload).filter((item) => item !== undefined);
+  }
+  if (value && typeof value === "object") {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) {
+      const cleaned = sanitizeVikePayload(v);
+      if (cleaned !== undefined) out[k] = cleaned;
+    }
+    return out;
+  }
+  return value;
+}
+
+async function fetchBrawlTimeWorkerFallback(tag) {
+  const res = await fetch(`https://brawltime.ninja/profile/${encodeURIComponent(tag)}`, {
+    headers: { Accept: "text/html,application/xhtml+xml,*/*;q=0.8" }
+  });
+  if (!res.ok) return null;
+  const html = await res.text();
+  for (const m of html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)) {
+    const body = m[1];
+    if (!body || !body.includes('"piniaState"') || !body.includes('"brawlstars"')) continue;
+    try {
+      const parsed = JSON.parse(body);
+      const rawPlayer = parsed?.piniaState?.brawlstars?.player;
+      if (rawPlayer?.tag) return sanitizeVikePayload(rawPlayer);
+    } catch (_) {}
+  }
+  return null;
+}
+
 export default {
   async fetch(request, env) {
     const allowedOrigins = getAllowedOrigins(env);
@@ -172,47 +210,57 @@ export default {
       return Response.json({ ok: false, error: "Unauthorized" }, { status: 401, headers: corsHeaders });
     }
 
-    // 1. Live Brawl Stars Player + Battlelog (locked to owner tag unless verified)
+    // 1. Live Brawl Stars Player + Battlelog (locked to owner tag unless verified; zero-token public fallback via Brawl Time Ninja)
     if (url.pathname === "/api/brawl/player" || url.pathname === "/brawl/player") {
-      if (!env.BRAWL_API_TOKEN) {
-        return Response.json({ error: "BRAWL_API_TOKEN secret is not set" }, { status: 500, headers: corsHeaders });
-      }
       const ownerTag = (env.BRAWL_TAG || "2RGUQJQ0R").replace(/^#/, "").toUpperCase();
       const requestedTag = (url.searchParams.get("tag") || ownerTag).replace(/^#/, "").toUpperCase();
       const tag = hasValidOwnerKey ? requestedTag : ownerTag;
-      const encodedTag = encodeURIComponent(`#${tag}`);
-      const headers = {
-        Authorization: `Bearer ${env.BRAWL_API_TOKEN.trim()}`,
-        Accept: "application/json"
-      };
-      const bases = env.BRAWL_API_BASE
-        ? [env.BRAWL_API_BASE.trim().replace(/\/+$/, "")]
-        : ["https://api.brawlstars.com/v1", "https://bsproxy.royaleapi.dev/v1"];
 
-      let playerRes = null;
-      let battleRes = null;
-      for (const base of bases) {
-        playerRes = await fetch(`${base}/players/${encodedTag}`, { headers });
-        if (playerRes.ok) {
-          battleRes = await fetch(`${base}/players/${encodedTag}/battlelog`, { headers });
-          break;
+      if (env.BRAWL_API_TOKEN) {
+        const encodedTag = encodeURIComponent(`#${tag}`);
+        const headers = {
+          Authorization: `Bearer ${env.BRAWL_API_TOKEN.trim()}`,
+          Accept: "application/json"
+        };
+        const bases = env.BRAWL_API_BASE
+          ? [env.BRAWL_API_BASE.trim().replace(/\/+$/, "")]
+          : ["https://api.brawlstars.com/v1", "https://bsproxy.royaleapi.dev/v1"];
+
+        let playerRes = null;
+        let battleRes = null;
+        for (const base of bases) {
+          playerRes = await fetch(`${base}/players/${encodedTag}`, { headers });
+          if (playerRes.ok) {
+            battleRes = await fetch(`${base}/players/${encodedTag}/battlelog`, { headers });
+            break;
+          }
+          if (playerRes.status !== 403) break;
         }
-        if (playerRes.status !== 403) break;
+
+        if (playerRes && playerRes.ok) {
+          const player = await playerRes.json();
+          const battlelog = battleRes && battleRes.ok ? await battleRes.json() : null;
+          return Response.json(
+            { player, battlelog, _liveSource: "cloudflare-worker", fetchedAt: new Date().toISOString() },
+            { status: 200, headers: corsHeaders }
+          );
+        }
       }
 
-      if (!playerRes || !playerRes.ok) {
+      const publicPlayer = await fetchBrawlTimeWorkerFallback(tag).catch(() => null);
+      if (publicPlayer) {
         return Response.json(
-          { error: `Supercell API error ${playerRes?.status || 500}`, detail: playerRes ? await playerRes.text() : "Fetch failed" },
-          { status: playerRes?.status || 500, headers: corsHeaders }
+          {
+            player: publicPlayer,
+            battlelog: Array.isArray(publicPlayer.battles) ? publicPlayer.battles : null,
+            _liveSource: "brawltime-worker-fallback",
+            fetchedAt: new Date().toISOString()
+          },
+          { status: 200, headers: corsHeaders }
         );
       }
 
-      const player = await playerRes.json();
-      const battlelog = battleRes.ok ? await battleRes.json() : null;
-      return Response.json(
-        { player, battlelog, _liveSource: "cloudflare-worker", fetchedAt: new Date().toISOString() },
-        { status: 200, headers: corsHeaders }
-      );
+      return Response.json({ error: "Brawl Stars live source unavailable" }, { status: 502, headers: corsHeaders });
     }
 
     // 2. Live PlayStation Network Trophies

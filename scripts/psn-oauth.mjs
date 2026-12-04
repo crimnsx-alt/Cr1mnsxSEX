@@ -6,6 +6,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { netFetch as fetch } from './net-fetch.mjs';
 
 export const SONY_CLIENT_ID = '09515159-7237-4370-9b40-3806e67c0891';
 export const SONY_CLIENT_SECRET_BASIC = 'MDk1MTUxNTktNzIzNy00MzcwLTliNDAtMzgwNmU2N2MwODkxOnVjUGprYTV0bnRCMktxc1A=';
