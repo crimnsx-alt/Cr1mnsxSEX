@@ -5,15 +5,15 @@
   "icon": {
     "id": 28001148
   },
-  "trophies": 43917,
-  "highestTrophies": 43917,
+  "trophies": 43932,
+  "highestTrophies": 43932,
   "totalPrestigeLevel": 14,
   "fame": 24523,
   "fameTierName": "MARTIAN FAME II",
   "expLevel": 124,
-  "expPoints": 81154,
+  "expPoints": 81172,
   "isQualifiedFromChampionshipChallenge": false,
-  "3vs3Victories": 2981,
+  "3vs3Victories": 2982,
   "soloVictories": 635,
   "duoVictories": 938,
   "bestRoboRumbleTime": 5,
@@ -4241,11 +4241,11 @@
       "name": "RUBY",
       "power": 10,
       "rank": 1,
-      "trophies": 60,
-      "highestTrophies": 60,
+      "trophies": 75,
+      "highestTrophies": 75,
       "prestigeLevel": 0,
-      "currentWinStreak": 5,
-      "maxWinStreak": 5,
+      "currentWinStreak": 6,
+      "maxWinStreak": 6,
       "skin": {
         "id": 29001886,
         "name": "RUBY"
@@ -4278,6 +4278,101 @@
     }
   },
   "battles": [
+    {
+      "timestamp": "2026-12-14T13:44:52.000Z",
+      "ranked": false,
+      "event": {
+        "id": 15000893,
+        "mode": "hotZone2v2",
+        "modeId": 51,
+        "map": "Mirror Point"
+      },
+      "result": "Victory",
+      "victory": true,
+      "trophyChange": 15,
+      "type": "ranked",
+      "duration": 50,
+      "starPlayerTag": "2RGUQJQ0R",
+      "teams": [
+        [
+          {
+            "tag": "2RGUQJQ0R",
+            "name": "Cr1mnsx",
+            "brawler": "ruby",
+            "brawlerTrophies": 60,
+            "brawlerPower": 10,
+            "stats": {
+              "kills": 7,
+              "deaths": 0,
+              "damageDealt": 49350,
+              "healing": 1590,
+              "damageTaken": 1590,
+              "modeStat": {
+                "type": "hotZoneTime",
+                "value": 45
+              }
+            }
+          },
+          {
+            "tag": "YYU9L2J9U",
+            "name": "Melon 🍈",
+            "brawler": "lou",
+            "brawlerTrophies": 0,
+            "brawlerPower": 1,
+            "stats": {
+              "kills": 1,
+              "deaths": 0,
+              "damageDealt": 1850,
+              "healing": 0,
+              "damageTaken": 0,
+              "modeStat": {
+                "type": "hotZoneTime",
+                "value": 43
+              }
+            }
+          }
+        ],
+        [
+          {
+            "tag": "2YGY0YGGC0",
+            "name": "тг pwnedbanned",
+            "brawler": "lily",
+            "brawlerTrophies": 26,
+            "brawlerPower": 6,
+            "stats": {
+              "kills": 0,
+              "deaths": 4,
+              "damageDealt": 1590,
+              "healing": 0,
+              "damageTaken": 25200,
+              "modeStat": {
+                "type": "hotZoneTime",
+                "value": 10
+              }
+            }
+          },
+          {
+            "tag": "2RRV80U29U",
+            "name": "Brawler",
+            "brawler": "bolt",
+            "brawlerTrophies": 41,
+            "brawlerPower": 4,
+            "stats": {
+              "kills": 0,
+              "deaths": 4,
+              "damageDealt": 0,
+              "healing": 0,
+              "damageTaken": 26000,
+              "modeStat": {
+                "type": "hotZoneTime",
+                "value": 16
+              }
+            }
+          }
+        ]
+      ],
+      "bots": true
+    },
     {
       "timestamp": "2026-12-14T13:43:26.000Z",
       "ranked": false,
@@ -6914,176 +7009,10 @@
         ]
       ],
       "bots": false
-    },
-    {
-      "timestamp": "2026-12-11T06:24:42.000Z",
-      "ranked": true,
-      "event": {
-        "id": 15000072,
-        "mode": "heist",
-        "modeId": 2,
-        "map": "Bridge Too Far"
-      },
-      "result": "Defeat",
-      "victory": false,
-      "type": "soloRanked",
-      "duration": 111,
-      "starPlayerTag": "R9JYP9LV2",
-      "teams": [
-        [
-          {
-            "tag": "2RGUQJQ0R",
-            "name": "Cr1mnsx",
-            "brawler": "spike",
-            "brawlerTrophies": 11,
-            "brawlerRank": {
-              "league": "Diamond",
-              "leagueSub": "II",
-              "formatted": "Diamond II"
-            },
-            "brawlerPower": 11,
-            "stats": {
-              "kills": 2,
-              "deaths": 3,
-              "damageDealt": 58366,
-              "healing": 9258,
-              "damageTaken": 27258,
-              "modeStat": {
-                "type": "safeDamage",
-                "value": 11560
-              }
-            },
-            "bannedBrawler": "mandy"
-          },
-          {
-            "tag": "22PYYCU8CY",
-            "name": "влад микрозайм",
-            "brawler": "8-bit",
-            "brawlerTrophies": 11,
-            "brawlerRank": {
-              "league": "Diamond",
-              "leagueSub": "II",
-              "formatted": "Diamond II"
-            },
-            "brawlerPower": 11,
-            "stats": {
-              "kills": 5,
-              "deaths": 5,
-              "damageDealt": 53572,
-              "healing": 0,
-              "damageTaken": 60474,
-              "modeStat": {
-                "type": "safeDamage",
-                "value": 2040
-              }
-            },
-            "bannedBrawler": "colt"
-          },
-          {
-            "tag": "2GPGRCCVCL",
-            "name": "UFO",
-            "brawler": "melodie",
-            "brawlerTrophies": 11,
-            "brawlerRank": {
-              "league": "Diamond",
-              "leagueSub": "II",
-              "formatted": "Diamond II"
-            },
-            "brawlerPower": 11,
-            "stats": {
-              "kills": 2,
-              "deaths": 6,
-              "damageDealt": 29038,
-              "healing": 0,
-              "damageTaken": 49920,
-              "modeStat": {
-                "type": "safeDamage",
-                "value": 23504
-              }
-            },
-            "bannedBrawler": "amber"
-          }
-        ],
-        [
-          {
-            "tag": "JQY2CU2LL",
-            "name": "BossK",
-            "brawler": "el_primo",
-            "brawlerTrophies": 11,
-            "brawlerRank": {
-              "league": "Diamond",
-              "leagueSub": "II",
-              "formatted": "Diamond II"
-            },
-            "brawlerPower": 11,
-            "stats": {
-              "kills": 2,
-              "deaths": 4,
-              "damageDealt": 37224,
-              "healing": 11210,
-              "damageTaken": 64230,
-              "modeStat": {
-                "type": "safeDamage",
-                "value": 34352
-              }
-            },
-            "bannedBrawler": "emz"
-          },
-          {
-            "tag": "R9JYP9LV2",
-            "name": "Monni-kala14",
-            "brawler": "8-bit",
-            "brawlerTrophies": 11,
-            "brawlerRank": {
-              "league": "Diamond",
-              "leagueSub": "II",
-              "formatted": "Diamond II"
-            },
-            "brawlerPower": 11,
-            "stats": {
-              "kills": 8,
-              "deaths": 3,
-              "damageDealt": 53124,
-              "healing": 14624,
-              "damageTaken": 45824,
-              "modeStat": {
-                "type": "safeDamage",
-                "value": 35088
-              }
-            },
-            "bannedBrawler": "jessie"
-          },
-          {
-            "tag": "8R2QPL0C0",
-            "name": "mase",
-            "brawler": "colette",
-            "brawlerTrophies": 11,
-            "brawlerRank": {
-              "league": "Diamond",
-              "leagueSub": "II",
-              "formatted": "Diamond II"
-            },
-            "brawlerPower": 11,
-            "stats": {
-              "kills": 4,
-              "deaths": 2,
-              "damageDealt": 47304,
-              "healing": 10542,
-              "damageTaken": 30922,
-              "modeStat": {
-                "type": "safeDamage",
-                "value": 10560
-              }
-            },
-            "bannedBrawler": "crow"
-          }
-        ]
-      ],
-      "bots": false
     }
   ],
   "popularProfile": null,
   "premium": false,
-  "fetchedAt": 1797255842924,
-  "lastUpdated": "2026-12-14T13:44:03.712Z"
+  "fetchedAt": 1797256514547,
+  "lastUpdated": "2026-12-14T13:55:15.292Z"
 }
