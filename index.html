@@ -40,6 +40,7 @@
     };
   </script>
   <script defer src="js/qrcode.min.js"></script>
+  <link rel="stylesheet" href="css/activities.css?v=1" />
 </head>
 <body>
 
@@ -89,6 +90,7 @@
 
           <button class="ps5-top-lang" id="btnLangToggle" type="button" title="Switch Language / Переключить RU-EN" aria-label="Язык интерфейса">RU</button>
 
+        <button type="button" class="ps5-icon-btn" id="btnPS" title="Центр управления · Space" aria-label="Центр управления">PS</button>
           <button class="ps5-icon-btn ps5-cmd-trigger" id="btnSearch" type="button" title="Быстрый поиск (Cmd+K или /)" aria-label="Поиск">
             <span id="iconSearchBtn"></span>
             <span class="ps5-cmd-label">Поиск</span>
@@ -1020,8 +1022,11 @@
   <!-- ======================================================================
        CONTROL CENTER OVERLAY (PS Button / Space)
        ====================================================================== -->
+  <aside id="eventPin" hidden></aside>
   <aside id="controlCenterOverlay" class="control-center-overlay" aria-hidden="true" role="dialog" aria-label="Центр управления PS5">
     <div class="cc-modal-shell">
+      <div id="eventsRail"></div>
+      <section id="eventSheet" hidden></section>
       <div class="cc-cards-row">
         <div class="cc-card" id="ccActiveGameCard">
           <span class="cc-card-tag" id="lblCcCurrentTag">ТЕКУЩИЙ ЭКРАН</span>
@@ -1151,6 +1156,7 @@
         <span class="gw-badge-running">WEBASSEMBLY 60 FPS</span>
       </div>
       <div class="gw-window-controls">
+        <button type="button" class="gw-btn" id="gwPS" title="Центр управления · Space" aria-label="Центр управления">PS</button>
         <a class="gw-btn" id="gwBtnExternal" title="Открыть игру в новой вкладке" target="_blank" rel="noopener" style="text-decoration:none;">↗</a>
         <button class="gw-btn" id="gwBtnFullscreen" title="Развернуть на весь экран (⛶ / F)">⛶</button>
         <button class="gw-btn" id="gwBtnClose" title="Закрыть окно игры (Esc)">✕</button>
@@ -1955,6 +1961,6 @@
       document.getElementById('btnOpenFriendRequests')?.addEventListener('click', (e) => { e.stopPropagation(); openReq(); });
     });
   </script>
-  <script type="module" src="js/app.js?v=20261202_tw"></script>
+  <script type="module" src="js/app.js?v=cards1"></script>
 </body>
 </html>

@@ -1315,6 +1315,8 @@ function renderControlCenter() {
 }
 
 function toggleControlCenter() {
+  if (state.isControlCenterOpen) return closeControlCenter();
+  buildEvents();
   state.isControlCenterOpen = !state.isControlCenterOpen;
   const overlay = $("#controlCenterOverlay");
   overlay.classList.toggle("active", state.isControlCenterOpen);
@@ -1330,6 +1332,7 @@ function closeControlCenter() {
   overlay.classList.remove("active");
   overlay.setAttribute("aria-hidden", "true");
   document.body.classList.remove("cc-open");
+  exitEvents();
   SoundEngine.controlCenter(false);
 }
 
@@ -1345,6 +1348,7 @@ function toggleMic() {
 }
 
 function handleControlCenterAction(action) {
+  if (action !== "mic" && isGameRunning) $("#inGameWindow").classList.remove("active");
   if (action === "home") {
     closeControlCenter();
     SoundEngine.openHome();
@@ -1361,6 +1365,7 @@ function handleControlCenterAction(action) {
     openGameBaseModal();
   } else if (action === "mic") {
     toggleMic();
+    $("#controlCenterTrack [data-action=mic]")?.focus();
   } else if (action === "accessories") {
     closeControlCenter();
     openAccessoriesModal();
@@ -1422,7 +1427,12 @@ function openPowerModal() {
         SoundEngine.confirm();
       }
       if (type === "rest") {
-        showToast("Режим покоя", isRu ? "Консоль переходит в режим покоя... Нажмите любую клавишу для выхода." : "Entering Rest Mode... Press any key to wake.", PS5Icons.powerRest);
+        const wake = eventButton(document.body, isRu ? "Нажми PS или пробел, чтобы продолжить" : "Press PS or Space to resume", () => {
+          wake.remove();
+          toggleControlCenter();
+        });
+        wake.id = "wakePS";
+        wake.focus();
       } else if (type === "off") {
         showToast("Система PS5", isRu ? "Консоль выключена. Кликните для включения." : "Console is turned off. Click to wake.", PS5Icons.powerOff);
       } else if (type === "restart") {
@@ -4319,6 +4329,11 @@ function launchPlayableGame(gameId) {
   const game = playableGames.find(g => g.id === gameId);
   if (!game) return;
 
+  if (isGameRunning && currentGameId === gameId) {
+    $("#inGameWindow").classList.add("active");
+    closeLibraryModal();
+    return;
+  }
   currentGameId = gameId;
   const gwGameTitle = document.getElementById('gwGameTitle');
   const gwBtnExternal = document.getElementById('gwBtnExternal');
@@ -4445,7 +4460,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   window.addEventListener('keydown', (e) => {
-    if (isGameRunning) {
+    if (state.isControlCenterOpen || e.defaultPrevented) return;
+    if ($('#inGameWindow').classList.contains('active')) {
       const k = e.key.toLowerCase();
       if (k === 'f') {
         e.preventDefault();
@@ -4742,6 +4758,17 @@ function getTopbarItems() {
 }
 
 function handleKeydown(e) {
+  if ($("#wakePS")) {
+    e.preventDefault();
+    if ([" ", "Enter"].includes(e.key)) $("#wakePS").click();
+    return;
+  }
+  if (state.isControlCenterOpen) return eventsKey(e);
+  if (e.target?.closest?.("#eventPin, #btnPS, #gwPS") && e.key === "Enter") return;
+  if ($("#inGameWindow").classList.contains("active") && e.key === " " && !e.repeat) {
+    e.preventDefault();
+    return toggleControlCenter();
+  }
   const sberOpen = $("#modalSberTips") && $("#modalSberTips").classList.contains("active");
   const brawlInviteOpen = $("#modalBrawlInvite") && $("#modalBrawlInvite").classList.contains("active");
   const friendAddOpen = $("#modalAddFriend") && $("#modalAddFriend").classList.contains("active");
@@ -5973,6 +6000,7 @@ function init() {
     applyLanguageAndTelemetry();
   });
 
+  $("#gwPS").addEventListener("click", toggleControlCenter);
   $("#btnPS")?.addEventListener("click", toggleControlCenter);
   $("#btnEditWidgets")?.addEventListener("click", openEditWidgetsModal);
   $("#ps5ControllerHints")?.addEventListener("click", (e) => {
@@ -6128,9 +6156,9 @@ function init() {
   // Control Center cards
   $("#ccBtnResume").addEventListener("click", () => {
     closeControlCenter();
-    handleAction(getActiveItem().btnAction || "modal:psn");
+    if (isGameRunning) $("#genericGameFrame").focus();
   });
-  $("#ccBtnProfile").addEventListener("click", () => handleAction("modal:psn"));
+  $("#ccBtnProfile").addEventListener("click", () => { closeControlCenter(); handleAction("modal:psn"); });
 
   // Overlays Close
   $("#searchCloseBtn").addEventListener("click", closeSearch);
@@ -6284,4 +6312,262 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", init);
 } else {
   init();
+}
+
+// Control Center cards use the existing game catalog. Progress here is a local checklist.
+const rail = $("#eventsRail"), sheet = $("#eventSheet"), pin = $("#eventPin");
+const copyFor = (ru, en) => state.lang === "ru" ? ru : en;
+let previousFocus, selectedCard, roomURL, captureURL;
+const guides = {
+  "gta-vc": [
+    ["Запасись бронёй и патронами", "Зачисти вход со стороны сада", "Поднимись к кабинету по главной лестнице"],
+    ["Сядь в машину с радио", "Переключи станции до Wave 103"]
+  ],
+  "gta-v": [
+    ["Выбери стрелка перед ограблением", "Держись рядом с группой за бронёй", "Доберись до поезда через фабрику"],
+    ["Поднимись на Чилиад по канатной дороге", "Подбери парашют у вершины", "Раскрой купол до подлёта к склону"]
+  ],
+  "nfs-u2": [
+    ["Настрой ускорение под короткие прямые", "Тормози до входа в поворот", "Используй нитро на выходе"],
+    ["Заедь в мастерскую кузова", "Сравни рейтинг до покупки деталей"]
+  ],
+  simpsons: [
+    ["Подойди к маркеру миссии", "Срезай путь через дворы", "Избегай столкновений с пешеходами"],
+    ["Осмотри крыши у школы", "Используй двойной прыжок с машины"]
+  ],
+  "doom-classic": [
+    ["Возьми броню слева от старта", "Пройди коридор до зала с кислотой", "Активируй рубильник EXIT"],
+    ["Осмотри стены у стартовой площадки", "После боя с баронами обойди края арены"]
+  ],
+  "brawl-stars": [
+    ["Открой список бойцов", "Найди Леона через поиск", "Сравни текущие и рекордные трофеи"],
+    ["Открой профиль", "Посмотри прогресс славы"],
+    ["Открой историю боёв", "Сравни последние рейтинговые матчи"]
+  ]
+};
+
+function eventButton(parent, text, action) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = text;
+  b.onclick = action;
+  parent.append(b);
+  return b;
+}
+function eventCard(label, title, art, action) {
+  const b = eventButton(rail, "", () => { selectedCard = b; action(); });
+  b.style.backgroundImage = 'linear-gradient(180deg,#05091299,transparent 34%,#060914 98%),url("' + art + '")';
+  const tag = document.createElement("small"), name = document.createElement("strong");
+  tag.textContent = label;
+  name.textContent = title;
+  b.append(tag, name);
+  return b;
+}
+function closeSheet() {
+  sheet.replaceChildren();
+  sheet.hidden = true;
+  rail.hidden = false;
+  selectedCard?.focus();
+}
+function eventPage(title) {
+  rail.hidden = true;
+  sheet.hidden = false;
+  sheet.replaceChildren();
+  const back = eventButton(sheet, copyFor("‹ Назад", "‹ Back"), closeSheet);
+  const h = document.createElement("h2");
+  h.textContent = title;
+  sheet.append(h);
+  back.focus();
+}
+function exitEvents() {
+  sheet.hidden = true;
+  rail.hidden = false;
+  previousFocus?.focus?.({preventScroll:true});
+}
+function resumeSession() {
+  closeControlCenter();
+  if (isGameRunning) {
+    $("#inGameWindow").classList.add("active");
+    $("#genericGameFrame").focus();
+  }
+}
+function buildEvents() {
+  previousFocus = document.activeElement;
+  rail.replaceChildren();
+  const games = ribbonCatalog.games.filter(g => guides[g.id]);
+  const game = games.find(g => g.id === (isGameRunning ? currentGameId : state.activeId))
+    || games.find(g => g.id === "gta-vc");
+  const running = playableGames.find(g => isGameRunning && g.id === currentGameId);
+  selectedCard = eventCard(copyFor("Продолжить", "Resume"), running?.title || t(getActiveItem().title),
+    running?.art || getActiveItem().bg || game.bg, resumeSession);
+  const addEvent = (g, i) => {
+    const a = g.activities[i], steps = guides[g.id][i];
+    const key = "activity-v1:" + g.id + ":" + i;
+    let mask = 0;
+    try { mask = Number(localStorage.getItem(key)) || 0; } catch {}
+    const b = eventCard(t(g.title), a.title, i ? a.thumb : g.bg, openEvent);
+    const meter = document.createElement("progress");
+    meter.max = steps.length;
+    const label = document.createElement("span");
+    b.append(label, meter);
+    function refresh() {
+      meter.value = steps.filter((_, n) => mask & (1 << n)).length;
+      label.textContent = copyFor("Мои цели", "My goals") + " · " + meter.value + "/" + steps.length;
+      const visibleMeter = sheet.querySelector("progress");
+      if (!sheet.hidden && visibleMeter) visibleMeter.value = meter.value;
+    }
+    refresh();
+    function openEvent() {
+      eventPage(a.title);
+      sheet.append(meter.cloneNode());
+      steps.forEach((step, n) => {
+        const check = eventButton(sheet, step, () => {
+          mask ^= 1 << n;
+          check.setAttribute("aria-pressed", String(Boolean(mask & (1 << n))));
+          try { localStorage.setItem(key, String(mask)); } catch {}
+          refresh();
+        });
+        check.setAttribute("aria-pressed", String(Boolean(mask & (1 << n))));
+      });
+      const stick = () => {
+        pin.hidden = false;
+        pin.replaceChildren();
+        const title = document.createElement("strong");
+        title.textContent = a.title;
+        pin.append(title);
+        steps.forEach((step,n) => {
+          const line = eventButton(pin, step, () => {
+            mask ^= 1 << n;
+            try { localStorage.setItem(key, String(mask)); } catch {}
+            line.setAttribute("aria-pressed", String(Boolean(mask & (1 << n))));
+            meter.value = steps.filter((_, j) => mask & (1 << j)).length;
+          });
+          line.setAttribute("aria-pressed", String(Boolean(mask & (1 << n))));
+        });
+        eventButton(pin, "⇄", () => pin.classList.toggle("left")).title = copyFor("Сменить сторону","Switch side");
+        eventButton(pin, "×", () => { pin.hidden = true; }).title = copyFor("Убрать","Dismiss");
+        closeControlCenter();
+      };
+      eventButton(sheet, copyFor("Закрепить подсказки","Pin tips"), stick);
+      eventButton(sheet, running?.id === g.id ? copyFor("Вернуться в игру","Resume game") : copyFor("Открыть игру","Open game"), () => {
+        if (running?.id === g.id) return resumeSession();
+        closeControlCenter();
+        if (g.id === "brawl-stars") {
+          $("#inGameWindow").classList.remove("active");
+          switchCategory("games");
+          selectTile(g.id, true);
+        } else handleAction(a.action);
+      });
+    }
+  };
+  game.activities.forEach((_,i) => addEvent(game,i));
+  eventCard("Game Base", copyFor("Тусовка","Party"), "assets/covers/ghost.jpg", partyPage);
+  eventCard(copyFor("Создать","Create"), copyFor("Снимки экрана","Screenshots"), "assets/covers/cyberpunk.jpg", capturesPage);
+  eventCard(copyFor("Новости","News"), game.news[0].title, game.thumb, () => {
+    eventPage(t(game.title));
+    for (const n of game.news) {
+      const p = document.createElement("p");
+      p.textContent = n.title + " · " + n.desc;
+      sheet.append(p);
+    }
+  });
+  games.filter(g => g !== game).forEach(g => addEvent(g,0));
+  requestAnimationFrame(() => {
+    if (state.isControlCenterOpen && sheet.hidden) { rail.scrollLeft = 0; selectedCard.focus(); }
+  });
+}
+
+function partyPage() {
+  eventPage(copyFor("Тусовка", "Party"));
+  roomURL ||= "https://meet.jit.si/Cr1mnsx-" + crypto.randomUUID();
+  const info = document.createElement("p");
+  info.textContent = copyFor("Голосовой чат и показ экрана откроются в Jitsi. Отправь друзьям ссылку на эту комнату.", "Voice chat and screen sharing open in Jitsi. Share this room link with friends.");
+  sheet.append(info);
+  eventButton(sheet, copyFor("Войти в Jitsi","Join in Jitsi"), () => window.open(roomURL, "_blank", "noopener,noreferrer"));
+  eventButton(sheet, copyFor("Скопировать приглашение","Copy invite"), async () => {
+    try {
+      await navigator.clipboard.writeText(roomURL);
+      info.textContent = copyFor("Ссылка скопирована","Link copied");
+    } catch { info.textContent = roomURL; info.style.userSelect = "text"; }
+  });
+  eventButton(sheet, copyFor("Список друзей","Friends"), () => handleControlCenterAction("gamebase"));
+}
+let captureFile;
+function capturesPage() {
+  eventPage(copyFor("Снимки экрана","Screenshots"));
+  const info = document.createElement("p");
+  sheet.append(info);
+  if (captureURL) {
+    const preview = new Image();
+    preview.src = captureURL;
+    preview.alt = copyFor("Последний снимок","Latest screenshot");
+    sheet.append(preview);
+    eventButton(sheet, copyFor("Сохранить PNG","Save PNG"), () => {
+      const link = document.createElement("a");
+      link.download = captureFile.name;
+      link.href = captureURL;
+      link.click();
+    });
+    if (navigator.canShare?.({files:[captureFile]})) {
+      eventButton(sheet, copyFor("Поделиться","Share"), async () => {
+        try { await navigator.share({files:[captureFile]}); }
+        catch (err) { if (err.name !== "AbortError") info.textContent = err.message; }
+      });
+    }
+  }
+  if (!navigator.mediaDevices?.getDisplayMedia) {
+    info.textContent = copyFor("Захват экрана недоступен в этом браузере. На Mac нажми ⇧⌘4.", "Screen capture unavailable. On Mac press ⇧⌘4.");
+    return;
+  }
+  info.textContent = copyFor("Выбери вкладку или окно. Последний снимок доступен до перезагрузки страницы.", "Choose a tab or window. The latest shot is kept until reload.");
+  eventButton(sheet, copyFor("Сделать снимок","Take screenshot"), async () => {
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
+      closeControlCenter();
+      const v = document.createElement("video");
+      v.muted = true;
+      v.srcObject = stream;
+      await v.play();
+      await new Promise(resolve => setTimeout(resolve, 650));
+      const canvas = document.createElement("canvas");
+      canvas.width = v.videoWidth;
+      canvas.height = v.videoHeight;
+      canvas.getContext("2d").drawImage(v, 0, 0);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve));
+      if (!blob) throw Error("PNG");
+      if (captureURL) URL.revokeObjectURL(captureURL);
+      captureFile = new File([blob], "Cr1mnsx-" + Date.now() + ".png", {type:"image/png"});
+      captureURL = URL.createObjectURL(captureFile);
+      if (!state.isControlCenterOpen) toggleControlCenter();
+      capturesPage();
+    } catch (err) {
+      if (!state.isControlCenterOpen) toggleControlCenter();
+      capturesPage();
+      sheet.querySelector("p").textContent = copyFor("Снимок не создан. Проверь разрешение на запись экрана.", "No screenshot taken. Check screen recording permissions.");
+    } finally { stream?.getTracks().forEach(track => track.stop()); }
+  });
+}
+function eventsKey(e) {
+  const key = e.key;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  if (key === "Escape") return sheet.hidden ? closeControlCenter() : closeSheet();
+  if (key === " " && !e.repeat) return closeControlCenter();
+  const top = [...(sheet.hidden ? rail : sheet).querySelectorAll("button")];
+  const bottom = [...$("#controlCenterTrack").querySelectorAll("button")];
+  const active = document.activeElement;
+  const row = bottom.includes(active) ? bottom : top;
+  const i = Math.max(0, row.indexOf(active));
+  if (key === "Enter") return row[i]?.click();
+  let next;
+  if (key === "Tab") {
+    const all = top.concat(bottom);
+    next = all[(all.indexOf(active) + (e.shiftKey ? -1 : 1) + all.length) % all.length];
+  } else if (key === "ArrowRight") next = row[i+1];
+  else if (key === "ArrowLeft") next = row[i-1];
+  else if (key === "ArrowDown") next = row === top && !sheet.hidden && top[i+1] || bottom[0];
+  else if (key === "ArrowUp") next = row === bottom ? (sheet.hidden ? selectedCard : top.at(-1)) : top[i-1];
+  next?.focus();
 }
