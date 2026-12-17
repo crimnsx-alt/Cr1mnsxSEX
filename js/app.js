@@ -6753,6 +6753,12 @@ window.addEventListener("keydown",e=>{
 },true);
 gate.close();
 chooseUser();
+// Restore the default choice after the browser restores focus on reload.
+window.addEventListener("pageshow", () => {
+  requestAnimationFrame(() => {
+    if (gate.open && gateWake.hidden && gateOptions.hidden) gateUser.focus({preventScroll:true});
+  });
+});
 setPresence(localValue("presence","online"));
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
