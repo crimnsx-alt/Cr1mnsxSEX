@@ -1,0 +1,70 @@
+#userGate,#accountMenu {
+  color:#fafbff; font-family:var(--font-ps5); border:0; position:fixed;
+  padding:0; margin:0; max-width:none; max-height:none;
+}
+#userGate {
+  inset:0; width:100%; height:100%; overflow:hidden; z-index:2147483647;
+  background:radial-gradient(ellipse at 9% 12%,#55535a 0%,transparent 50%),
+    radial-gradient(ellipse at 82% 86%,#1e2d48,transparent 58%),linear-gradient(125deg,#242837,#090d18 65%,#060814);
+  transition:opacity .45s;
+}
+#userGate::backdrop {background:transparent}
+#userGate canvas {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.gate-main {
+  position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center;
+  align-items:center; padding:0 6vw 5vh; text-align:center;
+}
+#userGate[open] .gate-main {animation:gate-arrive .85s ease-out both}
+@keyframes gate-arrive {from{opacity:0;transform:translateY(12px) scale(.98)}}
+#gateTitle {font-size:clamp(23px,min(3.2vw,5.4vh),60px);font-weight:300;letter-spacing:-.028em;line-height:1.15;text-wrap:balance}
+#gateQuestion {font-size:clamp(14px,1.52vw,28px);font-weight:300;color:#ffffffc2;margin:1.4vh 0 7vh}
+#userGate button,#accountMenu button {font-family:inherit;cursor:pointer;background:transparent;color:inherit;border:0}
+#gateUser {display:grid;justify-items:center;gap:2.4vh;font-size:clamp(20px,2.1vw,38px);font-weight:400;outline:none!important;box-shadow:none!important}
+.gate-photo {
+  display:block;width:clamp(86px,min(23vh,42vw),270px);aspect-ratio:1;border-radius:50%;
+  box-shadow:0 14px 40px #0006;transition:transform .32s,box-shadow .3s;
+}
+.gate-photo img {width:100%;height:100%;display:block;object-fit:cover;border-radius:inherit}
+#gateUser:is(:focus,:hover) .gate-photo {
+  transform:scale(1.045);box-shadow:0 0 0 4px #151c29,0 0 0 7px white,0 0 36px #aaccff70,0 20px 46px #0008;
+}
+#gatePad {display:grid;justify-items:center;gap:5px}
+#gatePad svg {width:clamp(28px,3vw,54px);height:auto}
+#gatePad::after {content:"";width:64%;height:3px;border-radius:4px;background:#67cfff;box-shadow:0 0 11px #009dff}
+#gatePower {position:absolute;right:5vw;bottom:6vh;width:48px;height:48px;border-radius:50%;display:grid;place-items:center}
+#gatePower svg {width:26px;height:26px}
+#gateOptions,#accountMenu {
+  padding:10px;border-radius:18px;background:linear-gradient(135deg,#262d3afc,#10141dfc);
+  box-shadow:0 15px 65px #0009,inset 0 0 0 1px #ffffff20;
+  width:min(340px,90vw);overflow:auto;max-height:78dvh;
+}
+#gateOptions {position:absolute;right:5vw;bottom:calc(6vh + 58px)}
+#accountMenu {inset:9vh 4vw auto auto}
+#accountMenu::backdrop {background:#02071455}
+#accountMenu button,#gateOptions button {display:flex;align-items:center;text-align:left;gap:14px;font-size:16px;width:100%;padding:13px;border-radius:10px}
+#accountMenu button svg {flex:none}
+#accountMenu button:is(:hover,:focus),#gateOptions button:is(:hover,:focus),#gatePower:is(:hover,:focus) {background:#f4f6fb;color:#12151d;outline:none!important;box-shadow:none!important}
+#accountMenu header {display:flex;gap:14px;align-items:center;font-size:21px;padding:12px 12px 18px;border-bottom:1px solid #ffffff24;margin-bottom:6px}
+#accountMenu img {width:54px;height:54px;border-radius:50%;object-fit:cover}
+#accountMenu small {display:block;font-size:13px;color:#cbd2df;margin-top:3px}
+#userGate.sleeping {background:#030406}
+#userGate.sleeping :is(.gate-main,canvas,#gatePower,#gateOptions) {display:none}
+#gateWake {position:absolute;inset:0;margin:auto;font-size:clamp(18px,2vw,34px);font-weight:300;outline:none!important;box-shadow:none!important}
+#userGate.entering {opacity:0;pointer-events:none}
+#userGate.entering .gate-photo {transform:scale(1.22)}
+body[data-presence="busy"] #btnProfile .ps5-online-dot {background:#ff565e!important;box-shadow:none!important}
+body[data-presence="offline"] #btnProfile .ps5-online-dot {background:#8791a3!important;box-shadow:none!important}
+@media(prefers-reduced-motion:reduce){#userGate,#userGate *{animation:none!important;transition:none!important}}
+.notice-row,.recent-game {display:flex;gap:12px;padding:14px;background:#ffffff0d;border:1px solid #ffffff12;border-radius:12px;margin:10px 0;color:inherit;width:100%;text-align:left;font:inherit}
+.notice-row {flex-direction:column;gap:5px}
+.notice-row small,.recent-game small {color:#b4cce1}
+.recent-game {align-items:center;cursor:pointer}
+.recent-game:hover {background:#ffffff24}
+.recent-game img {width:52px;height:52px;border-radius:9px;object-fit:cover}
+.recent-game small {margin-left:auto}
+#eventSheet .dock-setting {display:flex;align-items:center;gap:4px;padding-block:4px;border-bottom:1px solid #ffffff12}
+#eventSheet .dock-setting span {flex:1}
+#eventSheet .dock-setting button {width:38px;display:grid;place-items:center;padding:8px;margin:0;text-align:center;background:#ffffff12;color:white}
+#eventSheet .dock-setting button:is(:hover,:focus) {background:white;color:#091327}
+#eventSheet .dock-setting button[aria-pressed]::before {content:none}
+#controlCenterTrack .cc-item-btn[hidden] {display:none!important}

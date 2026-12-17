@@ -1293,7 +1293,9 @@ function renderControlCenter() {
   const track = $("#controlCenterTrack");
   if (!track) return;
   track.innerHTML = "";
-  controlCenterItems.forEach((it) => {
+  const layout = dockLayout();
+  layout.forEach((it) => {
+    if (it.hidden) return;
     const btn = document.createElement("button");
     btn.className = "cc-item-btn";
     btn.type = "button";
@@ -1311,6 +1313,65 @@ function renderControlCenter() {
     btn.innerHTML = `<span class="cc-tooltip">${t(it.label)}</span>${icon}`;
     btn.addEventListener("click", () => handleControlCenterAction(it.action));
     track.appendChild(btn);
+  });
+  const edit = eventButton(track, "", () => {
+    selectedCard=edit;
+    editDock();
+  });
+  edit.className="cc-item-btn";
+  edit.title=copyFor("Настроить центр управления","Customize Control Center");
+  edit.setAttribute("aria-label",edit.title);
+  edit.innerHTML=PS5Icons.settings;
+
+}
+
+function dockLayout() {
+  const saved=localValue("dock",[]);
+  const order=new Map(saved.map((entry,i)=>[entry.id,i]));
+  return controlCenterItems.map(item=>({
+    ...item, fixed:["home","power"].includes(item.action),
+    hidden:!["home","power"].includes(item.action) && saved.some(entry=>entry.id===item.id && entry.hidden)
+  })).sort((a,b)=>(order.get(a.id)??100)-(order.get(b.id)??100));
+}
+function editDock() {
+  eventPage(copyFor("Центр управления","Control Center"));
+  const layout=dockLayout();
+  function save(index,buttonIndex) {
+    rememberValue("dock",layout.map(({id,hidden})=>({id,hidden})));
+    renderControlCenter();
+    selectedCard=$("#controlCenterTrack").lastElementChild;
+    editDock();
+    sheet.querySelectorAll(".dock-setting")[index]?.querySelectorAll("button")[buttonIndex]?.focus();
+  }
+  layout.forEach((item,i)=>{
+    const row=document.createElement("div");
+    row.className="dock-setting";
+    const text=document.createElement("span");
+    text.textContent=t(item.label);
+    row.append(text);
+    sheet.append(row);
+    [-1,1].forEach((delta,j)=>{
+      const dest=(i+delta+layout.length)%layout.length;
+      const button=eventButton(row,delta<0?"↑":"↓",()=>{
+        [layout[i],layout[dest]]=[layout[dest],layout[i]];
+        save(dest,j);
+      });
+      button.title=copyFor(delta<0?"Выше":"Ниже",delta<0?"Move up":"Move down");
+    });
+    if (!item.fixed) {
+      const toggle=eventButton(row,item.hidden?"+":"✓",()=>{
+        item.hidden=!item.hidden;
+        save(i,2);
+      });
+      toggle.title=item.hidden?copyFor("Показать","Show"):copyFor("Скрыть","Hide");
+      toggle.setAttribute("aria-pressed",String(!item.hidden));
+    }
+  });
+  eventButton(sheet,copyFor("Восстановить порядок","Reset layout"),()=>{
+    rememberValue("dock",[]);
+    renderControlCenter();
+    selectedCard=$("#controlCenterTrack").lastElementChild;
+    editDock();
   });
 }
 
@@ -1372,6 +1433,9 @@ function handleControlCenterAction(action) {
   } else if (action === "power") {
     closeControlCenter();
     openPowerModal();
+  } else if (action === "modal:psn") {
+    closeControlCenter();
+    profileMenu();
   } else if (action.startsWith("modal:")) {
     closeControlCenter();
     handleAction(action);
@@ -1386,15 +1450,15 @@ function openPowerModal() {
         <span class="ps5-power-icon">${PS5Icons.powerRest}</span>
         <div class="ps5-power-text">
           <strong>${isRu ? "Перейти в режим покоя" : "Enter Rest Mode"}</strong>
-          <p>${isRu ? "Зарядка контроллеров и фоновая загрузка обновлений при пониженном потреблении." : "Charge controllers and download updates in low-power state."}</p>
+          <p>${isRu ? "Вернуться к текущему сеансу через выбор профиля." : "Resume this session after selecting your profile."}</p>
         </div>
       </button>
 
       <button class="ps5-power-opt" data-power="off" type="button">
         <span class="ps5-power-icon">${PS5Icons.powerOff}</span>
         <div class="ps5-power-text">
-          <strong>${isRu ? "Выключить систему PS5" : "Turn Off PS5"}</strong>
-          <p>${isRu ? "Закрыть все приложения и безопасно выключить консоль." : "Close all games and turn off the console."}</p>
+          <strong>${isRu ? "Закрыть игру и выключить экран" : "Close game and turn off display"}</strong>
+          <p>${isRu ? "Нажми PS или пробел, чтобы снова открыть сайт." : "Press PS or Space to return."}</p>
         </div>
       </button>
 
@@ -1402,7 +1466,7 @@ function openPowerModal() {
         <span class="ps5-power-icon">${PS5Icons.powerRestart}</span>
         <div class="ps5-power-text">
           <strong>${isRu ? "Перезагрузить систему PS5" : "Restart PS5"}</strong>
-          <p>${isRu ? "Перезапуск системного программного обеспечения PS5." : "Restart PlayStation 5 system software."}</p>
+          <p>${isRu ? "Перезагрузить страницу и выбрать профиль." : "Reload this page and select your profile."}</p>
         </div>
       </button>
     </div>
@@ -1426,20 +1490,10 @@ function openPowerModal() {
       } else {
         SoundEngine.confirm();
       }
-      if (type === "rest") {
-        const wake = eventButton(document.body, isRu ? "Нажми PS или пробел, чтобы продолжить" : "Press PS or Space to resume", () => {
-          wake.remove();
-          toggleControlCenter();
-        });
-        wake.id = "wakePS";
-        wake.focus();
-      } else if (type === "off") {
-        showToast("Система PS5", isRu ? "Консоль выключена. Кликните для включения." : "Console is turned off. Click to wake.", PS5Icons.powerOff);
-      } else if (type === "restart") {
-        showToast("Перезагрузка", isRu ? "Перезапуск системного интерфейса PS5..." : "Restarting PS5 System...", PS5Icons.powerRestart);
-        setTimeout(() => {
-          selectTile("welcome", true);
-        }, 1200);
+      if (type === "restart") location.reload();
+      else {
+        if (type === "off" && isGameRunning) closeInGameWindow();
+        sleepShell(type === "rest");
       }
     });
   });
@@ -1735,89 +1789,65 @@ async function openGameBaseModal(initialTab = "friends") {
   attachGbEvents();
 }
 
+function refreshBell() {
+  const count=localValue("notices",[]).filter(n=>!n.read).length;
+  const badge=$("#btnNotifications .ps5-notif-badge");
+  badge.hidden=!count;
+  badge.textContent=String(count);
+}
 function openNotificationsModal() {
-  const isRu = state.lang === "ru";
-  const html = `
-    <div style="display:flex; flex-direction:column; gap:10px; margin-top:12px;">
-      <div style="display:flex; gap:14px; padding:14px 16px; border-radius:14px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08);">
-        <span style="color:var(--ps5-gold); flex-shrink:0;">${PS5Icons.trophy}</span>
-        <div>
-          <div style="font-weight:600; font-size:14px;">${isRu ? "Получен трофей: Платина «Король Вайс-Сити»" : "Trophy Earned: Platinum «Vice City King»"}</div>
-          <div style="font-size:12.5px; color:var(--ps5-text-muted); margin-top:2px;">Grand Theft Auto: Vice City · ${isRu ? "Только что" : "Just now"}</div>
-        </div>
-      </div>
-
-      <div style="display:flex; gap:14px; padding:14px 16px; border-radius:14px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08);">
-        <span style="color:#ffffff; flex-shrink:0;">${PS5Icons.settings}</span>
-        <div>
-          <div style="font-weight:600; font-size:14px;">${isRu ? "Обновление системного ПО PS5 24.07-10.20.00" : "PS5 System Software Update 24.07-10.20.00"}</div>
-          <div style="font-size:12.5px; color:var(--ps5-text-muted); margin-top:2px;">${isRu ? "Готово к установке · 1.18 GB" : "Ready to install · 1.18 GB"}</div>
-        </div>
-      </div>
-
-      <div style="display:flex; gap:14px; padding:14px 16px; border-radius:14px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08);">
-        <span style="color:var(--ps5-blue); flex-shrink:0;">${PS5Icons.controller}</span>
-        <div>
-          <div style="font-weight:600; font-size:14px;">${isRu ? "Беспроводной контроллер DualSense 1 подключен" : "DualSense Wireless Controller 1 connected"}</div>
-          <div style="font-size:12.5px; color:var(--ps5-text-muted); margin-top:2px;">${isRu ? "Заряд батареи: 85%" : "Battery level: 85%"}</div>
-        </div>
-      </div>
-    </div>
-  `;
-
-  openModal({
-    tag: isRu ? "УВЕДОМЛЕНИЯ" : "NOTIFICATIONS",
-    title: isRu ? "Уведомления" : "Notifications",
-    subtitle: isRu ? "Последние системные события и трофеи PlayStation 5" : "Recent PlayStation 5 system events and trophies",
-    content: html,
-    actions: [
-      {
-        text: isRu ? "Очистить все" : "Clear All",
-        primary: false,
-        action: "home_reset"
-      }
-    ]
-  });
+  const notices=localValue("notices",[]);
+  openModal({tag:"",title:copyFor("Уведомления","Notifications"),subtitle:"",
+    content:"",actions:[]});
+  const body=$("#modalBody");
+  if (!notices.length) body.textContent=copyFor("Уведомлений пока нет","No notifications yet");
+  for (const n of notices) {
+    const row=document.createElement("article");
+    row.className="notice-row";
+    const title=document.createElement("strong"), time=document.createElement("small");
+    title.textContent=n.title;
+    time.textContent=new Date(n.at).toLocaleString(state.lang==="ru"?"ru-RU":"en-US");
+    row.append(title,document.createTextNode(n.message),time);
+    body.append(row);
+    n.read=true;
+  }
+  rememberValue("notices",notices);
+  refreshBell();
+  if (notices.length) eventButton(body,copyFor("Очистить все","Clear all"),()=>{
+    rememberValue("notices",[]);
+    closeModal();
+  }).className="ps5-btn-sec";
 }
 
 function openSwitcherModal() {
-  const isRu = state.lang === "ru";
-  const items = ribbonCatalog.games.filter(g => g.viewType === "game");
-  const html = `
-    <div style="display:flex; flex-direction:column; gap:10px; margin-top:12px;">
-      ${items.map(it => `
-        <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border-radius:14px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08);">
-          <div style="display:flex; align-items:center; gap:14px;">
-            <div style="width:48px; height:48px; border-radius:10px; overflow:hidden; background:#141720; flex-shrink:0;">
-              ${it.thumb ? `<img src="${it.thumb}" style="width:100%; height:100%; object-fit:cover;" />` : `<div style="display:flex; align-items:center; justify-content:center; width:100%; height:100%;">${it.iconSvg || ""}</div>`}
-            </div>
-            <div>
-              <div style="font-weight:600; font-size:14px;">${t(it.title)}</div>
-              <div style="font-size:12px; color:var(--ps5-text-muted);">${it.publisher || "PlayStation®5"}</div>
-            </div>
-          </div>
-          <button class="ps5-btn-play ps5-btn-play--sm" style="font-size:12px; padding:6px 16px;" type="button" data-switch-to="${it.id}">${isRu ? "Переключиться" : "Switch"}</button>
-        </div>
-      `).join("")}
-    </div>
-  `;
-
-  openModal({
-    tag: isRu ? "ПЕРЕКЛЮЧАТЕЛЬ" : "SWITCHER",
-    title: isRu ? "Переключатель" : "Switcher",
-    subtitle: isRu ? "Быстрый переход между недавно запущенными играми" : "Quickly switch between recently played games",
-    content: html,
-    actions: []
-  });
-
-  const modalBody = $("#modalBody");
-  modalBody.querySelectorAll("[data-switch-to]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const id = btn.dataset.switchTo;
+  const games=localValue("recent",[]).map(id=>playableGames.find(g=>g.id===id)).filter(Boolean);
+  openModal({tag:"",title:copyFor("Переключатель","Switcher"),
+    subtitle:games.length?copyFor("Недавно запущенные игры","Recently played"):copyFor("Здесь появятся запущенные игры","Recent games will appear here"),
+    content:"",actions:[]});
+  const body=$("#modalBody");
+  for (const game of games) {
+    const running=isGameRunning && game.id===currentGameId;
+    const button=eventButton(body,game.title,()=>{
       closeModal();
-      selectTile(id, true);
+      launchPlayableGame(game.id);
     });
-  });
+    button.className="recent-game";
+    const img=new Image();
+    img.src=game.art;
+    img.alt="";
+    button.prepend(img);
+    const action=document.createElement("small");
+    action.textContent=running?copyFor("Продолжить","Resume"):copyFor("Играть","Play");
+    button.append(action);
+    if (running) eventButton(body,copyFor("Закрыть игру","Close game"),()=>{
+      closeInGameWindow();
+      openSwitcherModal();
+    }).className="ps5-btn-sec";
+  }
+  eventButton(body,copyFor("Библиотека игр","Game Library"),()=>{
+    closeModal();
+    openLibraryModal();
+  }).className="ps5-btn-play";
 }
 
 function openEditWidgetsModal() {
@@ -4334,6 +4364,7 @@ function launchPlayableGame(gameId) {
     closeLibraryModal();
     return;
   }
+  rememberValue("recent",[gameId,...localValue("recent",[]).filter(id=>id!==gameId)].slice(0,6));
   currentGameId = gameId;
   const gwGameTitle = document.getElementById('gwGameTitle');
   const gwBtnExternal = document.getElementById('gwBtnExternal');
@@ -4488,6 +4519,8 @@ document.addEventListener('DOMContentLoaded', () => {
 function showToast(title, message, icon = PS5Icons.controller) {
   const container = $("#toastContainer");
   if (!container) return;
+  rememberValue("notices",[{title,message,at:Date.now(),read:false},...localValue("notices",[])].slice(0,20));
+  refreshBell();
   const toast = document.createElement("div");
   toast.className = "ps5-toast";
   toast.innerHTML = `
@@ -4750,6 +4783,7 @@ function getTopbarItems() {
     $("#tabMedia"),
     $("#btnSberTips"),
     $("#btnLangToggle"),
+    $("#btnPS"),
     $("#btnSearch"),
     $("#btnNotifications"),
     $("#btnSettings"),
@@ -4758,11 +4792,7 @@ function getTopbarItems() {
 }
 
 function handleKeydown(e) {
-  if ($("#wakePS")) {
-    e.preventDefault();
-    if ([" ", "Enter"].includes(e.key)) $("#wakePS").click();
-    return;
-  }
+  if ($("#userGate").open || $("#accountMenu").open) return shellDialogKey(e);
   if (state.isControlCenterOpen) return eventsKey(e);
   if (e.target?.closest?.("#eventPin, #btnPS, #gwPS") && e.key === "Enter") return;
   if ($("#inGameWindow").classList.contains("active") && e.key === " " && !e.repeat) {
@@ -5880,6 +5910,7 @@ function initFriendsSystem() {
   }
 }
 
+const padHeld = new Set();
 let lastGamepadPoll = 0;
 let isGamepadPolling = false;
 
@@ -5907,6 +5938,10 @@ function pollGamepads() {
           const btnR1 = gp.buttons[5]?.pressed;
           const btnPS = gp.buttons[16]?.pressed;
 
+          const held = btnCross || btnCircle || btnPS;
+          if (held && padHeld.has(gp.index)) continue;
+          if (held) padHeld.add(gp.index);
+          else padHeld.delete(gp.index);
           if (btnCross) {
             lastGamepadPoll = now;
             handleKeydown(new KeyboardEvent("keydown", { key: "Enter" }));
@@ -5919,10 +5954,10 @@ function pollGamepads() {
           } else if (btnPS) {
             lastGamepadPoll = now;
             handleKeydown(new KeyboardEvent("keydown", { key: " " }));
-          } else if (btnL1) {
+          } else if (btnL1 && !gate.open && !account.open && !state.isControlCenterOpen) {
             lastGamepadPoll = now;
             switchCategory("games");
-          } else if (btnR1) {
+          } else if (btnR1 && !gate.open && !account.open && !state.isControlCenterOpen) {
             lastGamepadPoll = now;
             switchCategory("media");
           } else if (dLeft) {
@@ -6021,16 +6056,14 @@ function init() {
     }
   });
   $("#btnSearch").addEventListener("click", openSearch);
-  $("#btnNotifications")?.addEventListener("click", () => {
-    SoundEngine.chime();
-    showToast("Уведомления PSN", "Службы сети активны · PlayStation Network Online", PS5Icons.star);
-  });
+  $("#btnNotifications").addEventListener("click", openNotificationsModal);
+  refreshBell();
   $("#btnContinuePlaying")?.addEventListener("click", () => {
     SoundEngine.playStart();
     selectTile("gta-vc", true);
   });
   $("#btnSettings").addEventListener("click", openSettings);
-  $("#btnProfile").addEventListener("click", () => openTrophyCollectionModal());
+  $("#btnProfile").addEventListener("click", () => profileMenu());
 
   // Welcome Hub Bento Widget Clicks (Authentic 1:1 PS5 Modals & Diagnostics)
   $("#widgetStore")?.addEventListener("click", () => openStoreModal());
@@ -6308,11 +6341,7 @@ function init() {
   } catch (_) {}
 }
 
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", init);
-} else {
-  init();
-}
+
 
 // Control Center cards use the existing game catalog. Progress here is a local checklist.
 const rail = $("#eventsRail"), sheet = $("#eventSheet"), pin = $("#eventPin");
@@ -6571,3 +6600,160 @@ function eventsKey(e) {
   else if (key === "ArrowUp") next = row === bottom ? (sheet.hidden ? selectedCard : top.at(-1)) : top[i-1];
   next?.focus();
 }
+
+// Visual user selection. This dialog never signs in to PSN.
+const gate = $("#userGate"), account = $("#accountMenu"), gateOptions = $("#gateOptions");
+const gateUser = $("#gateUser"), gatePower = $("#gatePower"), gateWake = $("#gateWake");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let gateFrame, wakeToCenter = false;
+
+function lightField() {
+  cancelAnimationFrame(gateFrame);
+  const canvas = gate.querySelector("canvas");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const dots = Array.from({length:470}, (_,i) => ({
+    x:Math.random(), y:Math.random(), r:i<32 ? 3+Math.random()*12 : .4+Math.random()*1.7,
+    speed:.002+Math.random()*.008, phase:Math.random()*6.28
+  }));
+  function paint(ms) {
+    if (!gate.open || gate.classList.contains("sleeping")) return;
+    const w=gate.clientWidth, h=gate.clientHeight, time=ms/1000;
+    if (canvas.width!==w || canvas.height!==h) { canvas.width=w; canvas.height=h; }
+    ctx.clearRect(0,0,w,h);
+    for (const d of dots) {
+      const x=((d.x+time*d.speed)%1)*w;
+      const y=(d.y+.024*Math.sin(time*.4+d.phase))*h;
+      const distance=Math.abs(y/h-.8+.57*x/w-.1*Math.sin(x/w*5+time*.12));
+      const a=(.12+.65*Math.exp(-distance*9))*(.7+.3*Math.sin(time+d.phase));
+      const glow=ctx.createRadialGradient(x,y,0,x,y,d.r*2);
+      glow.addColorStop(0,"rgba(255,235,195,"+a+")");
+      glow.addColorStop(.46,"rgba(255,216,157,"+(a*.55)+")");
+      glow.addColorStop(1,"rgba(255,209,145,0)");
+      ctx.fillStyle=glow;
+      ctx.fillRect(x-2*d.r,y-2*d.r,4*d.r,4*d.r);
+    }
+    if (!reducedMotion.matches) gateFrame=requestAnimationFrame(paint);
+  }
+  paint(performance.now());
+}
+function chooseUser(fromRest=false) {
+  wakeToCenter=fromRest;
+  gate.className="";
+  gateOptions.hidden=true;
+  gateWake.hidden=true;
+  $("#gateTitle").textContent=copyFor("С возвращением на PlayStation","Welcome back to PlayStation");
+  $("#gateQuestion").textContent=copyFor("Кто использует этот контроллер?","Who's using this controller?");
+  $("#gatePad").innerHTML=PS5Icons.controller;
+  gatePower.innerHTML=PS5Icons.power;
+  gatePower.title=copyFor("Питание","Power");
+  gatePower.setAttribute("aria-label",gatePower.title);
+  if (!gate.open) gate.showModal();
+  gateUser.focus();
+  lightField();
+}
+function sleepShell(rest) {
+  wakeToCenter=rest;
+  if (!gate.open) gate.showModal();
+  gateOptions.hidden=true;
+  gate.className="sleeping";
+  gateWake.hidden=false;
+  gateWake.textContent=copyFor("Нажми PS или пробел, чтобы продолжить","Press PS or Space to continue");
+  gateWake.focus();
+}
+gateWake.onclick=()=>chooseUser(wakeToCenter);
+gateUser.onclick=()=>{
+  if (gate.classList.contains("entering")) return;
+  SoundEngine.openHome();
+  gate.classList.add("entering");
+  setTimeout(()=>{
+    gate.close();
+    cancelAnimationFrame(gateFrame);
+    if (wakeToCenter && !state.isControlCenterOpen) toggleControlCenter();
+  },reducedMotion.matches ? 0 : 460);
+};
+gatePower.onclick=()=>{
+  gateOptions.hidden=!gateOptions.hidden;
+  if (gateOptions.hidden) return;
+  gateOptions.replaceChildren();
+  eventButton(gateOptions,copyFor("Режим покоя","Rest mode"),()=>sleepShell(true)).focus();
+  eventButton(gateOptions,copyFor("Выключить экран","Turn off display"),()=>sleepShell(false));
+  eventButton(gateOptions,copyFor("Перезапустить","Restart"),()=>location.reload());
+};
+gate.addEventListener("cancel",e=>{ e.preventDefault(); gateOptions.hidden=true; if(gateWake.hidden) gateUser.focus(); });
+gate.onclick=e=>{ if (!gateOptions.hidden && !gateOptions.contains(e.target) && !gatePower.contains(e.target)) gateOptions.hidden=true; };
+const presenceLabels = {
+  online:["В сети","Online"],busy:["Занят","Busy"],offline:["Не в сети","Appear offline"]
+};
+function localValue(key,fallback) {
+  try { return JSON.parse(localStorage.getItem("shell:"+key)) ?? fallback; } catch { return fallback; }
+}
+function rememberValue(key,value) {
+  try { localStorage.setItem("shell:"+key, JSON.stringify(value)); } catch {}
+}
+function setPresence(value) {
+  document.body.dataset.presence=value;
+  $("#btnProfile .ps5-online-dot").title=copyFor(...presenceLabels[value]);
+  rememberValue("presence",value);
+}
+function profileMenu(statusOnly=false) {
+  account.replaceChildren();
+  const header=document.createElement("header");
+  const img=$("#gateUser img").cloneNode();
+  const info=document.createElement("div");
+  info.textContent="cr1mnsx";
+  const label=document.createElement("small");
+  label.textContent=copyFor(...presenceLabels[document.body.dataset.presence]);
+  info.append(label);
+  header.append(img,info);
+  account.append(header);
+  const option=(icon,text,action)=>{
+    const b=eventButton(account,text,()=>{account.close();action();});
+    b.insertAdjacentHTML("afterbegin",icon);
+  };
+  if (statusOnly) {
+    for(const [key,names] of Object.entries(presenceLabels)) {
+      option(key===document.body.dataset.presence?"✓":"○",copyFor(...names),()=>{setPresence(key);profileMenu();});
+    }
+    option("‹",copyFor("Назад","Back"),()=>profileMenu());
+  } else {
+    option(PS5Icons.profile,copyFor("Статус на сайте","Site status"),()=>profileMenu(true));
+    option(PS5Icons.trophy,copyFor("Призы","Trophies"),openTrophyCollectionModal);
+    option(PS5Icons.gamebase,copyFor("Друзья","Friends"),()=>openGameBaseModal());
+    option(PS5Icons.notifications,copyFor("Заявки в друзья","Friend requests"),openFriendRequestsModal);
+    option(PS5Icons.settings,copyFor("Настройки","Settings"),openSettings);
+    option(PS5Icons.switcher,copyFor("Сменить пользователя","Switch user"),()=>chooseUser());
+    option(PS5Icons.power,copyFor("Питание","Power"),openPowerModal);
+  }
+  account.showModal();
+  account.querySelector("button").focus();
+}
+account.onclick=e=>{ if(e.target===account) account.close(); };
+function shellDialogKey(e) {
+  const panel=gate.open?gate:account;
+  if (e.metaKey || e.ctrlKey || e.altKey || e.key==="Tab") return;
+  e.stopImmediatePropagation();
+  if (!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Escape","Enter"," "].includes(e.key)) return;
+  e.preventDefault();
+  if (gate.classList.contains("entering") && gate.open) return;
+  if (e.key==="Escape") {
+    if (account.open) account.close();
+    else if(gateWake.hidden) { gateOptions.hidden=true; gateUser.focus(); }
+    return;
+  }
+  const scope=gate.open && !gateOptions.hidden?gateOptions:panel;
+  const buttons=[...scope.querySelectorAll("button")].filter(b=>b.getClientRects().length);
+  const i=Math.max(0,buttons.indexOf(document.activeElement));
+  if (e.key==="Enter" || e.key===" ") {
+    if (!e.repeat) buttons[i]?.click();
+  } else buttons[(i+buttons.length+(/Up|Left/.test(e.key)?-1:1))%buttons.length]?.focus();
+}
+window.addEventListener("keydown",e=>{
+  if (gate.open || account.open) shellDialogKey(e);
+},true);
+gate.close();
+chooseUser();
+setPresence(localValue("presence","online"));
+
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+else init();
