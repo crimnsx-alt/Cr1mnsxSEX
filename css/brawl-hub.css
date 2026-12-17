@@ -34,8 +34,8 @@
   box-shadow:0 14px 38px #0002;min-width:0;overflow:hidden;
 }
 #brawlProfileBanner::after,#brawlProfileBanner::before,#brawlSpotlightCard::after {display:none}
-#brawlProfileBanner {display:flex;flex-direction:column;align-items:stretch;gap:18px;padding:18px;background:radial-gradient(ellipse at 0 0,#50432588,transparent 65%),var(--panel)}
-#brawlProfileBanner .brawl-profile-identity {gap:16px;min-width:0}
+#brawlProfileBanner {display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:14px;padding:16px;background:radial-gradient(ellipse at 0 0,#50432588,transparent 65%),var(--panel)}
+#brawlProfileBanner .brawl-profile-identity {gap:16px;min-width:0;flex:0 1 auto}
 #brawlProfileBanner .brawl-profile-name {font-size:24px;letter-spacing:-.6px}
 #brawlLiveStatusPill {background:none;border:none;padding:0;color:#9be7bf;font-size:11px}
 #brawlTagCopyBtn {padding:0;background:none;box-shadow:none;border:0;color:#e3eaf7;font:13px monospace;align-self:flex-start;gap:10px}
@@ -54,7 +54,7 @@
 #brawlSpotlightCard .brawl-spotlight-inner {height:100%;grid-template-columns:34% minmax(0,1fr);background:radial-gradient(ellipse at 12% 48%,var(--spotlight-glow),transparent 58%),linear-gradient(120deg,#17274622,#090f1d88)}
 #brawlSpotlightCard .brawl-spotlight-visual {min-width:0;padding:16px 8px 36px}
 #brawlSpotlightCard .brawl-spotlight-hero-img {width:96%;max-width:330px;height:clamp(240px,36vh,380px);max-height:100%;object-fit:contain}
-#brawlSpotlightCard .brawl-spotlight-details {justify-content:center;min-width:0;gap:14px;padding:24px 24px 24px 8px}
+#brawlSpotlightCard .brawl-spotlight-details {justify-content:center;min-width:0;gap:12px;padding:20px 20px 20px 8px}
 #brawlSpotlightCard .brawl-spotlight-title {font-size:clamp(32px,3.8vw,60px);letter-spacing:-.045em;overflow-wrap:anywhere}
 #brawlSpotlightCard :is(.brawl-spotlight-top-badge,.brawl-spotlight-cups-row,.brawl-ts-buttons) {display:flex;flex-wrap:wrap;gap:7px}
 #brawlSpotlightCard :is(.brawl-big-trophy-display,.brawl-streak-badge,.brawl-pwr-badge) {padding:7px 10px;border-radius:12px}
