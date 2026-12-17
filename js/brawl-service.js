@@ -405,7 +405,7 @@ class BrawlStarsService {
     this.isPolling = false;
     this.lastSyncTime = null;
     this.syncSource = "snapshot"; // "live-proxy" | "local-api" | "snapshot"
-    this.activeTab = "roster"; // "roster" | "battles"
+    this.activeTab = "roster"; // overview, collection, battles
     this.brawlerFilter = "all"; // "all" | "1000" | "pwr11" | "rank" | "winstreak"
     this.searchQuery = "";
     this.selectedSpotlightBrawler = "LEON";
@@ -677,7 +677,7 @@ class BrawlStarsService {
           isVictory ? "success" : "info"
         );
       } else if (force) {
-        const bCount = Object.keys(freshData.brawlers || {}).length || 108;
+        const bCount = Object.keys(freshData.brawlers || {}).length;
         this.notifyChange(
           "Brawl Stars",
           `Аккаунт #${freshData.tag} синхронизирован: ${(freshData.trophies || 0).toLocaleString("ru-RU")} 🏆 · ${bCount} бойцов`,
@@ -783,14 +783,9 @@ class BrawlStarsService {
     const nameEl = banner.querySelector(".brawl-profile-name");
     if (nameEl) nameEl.textContent = p.name || "Cr1mnsx";
 
-    const bioEl = banner.querySelector(".brawl-profile-bio");
-    if (bioEl) {
-      const clubName = p.club?.name || "0.3.7|teams";
-      const clubTag = p.club?.tag || "80RYCLU9Q";
-      const trophies = (p.trophies || 42512).toLocaleString("ru-RU");
-      const count = Object.keys(p.brawlers || {}).length || 108;
-      bioEl.innerHTML = `Добавляйся ко мне в друзья по тегу <strong>#${escapeHtml(this.tag)}</strong> для совместных каток в 3v3 и Ранговом бою · <strong>${trophies}</strong> кубков · <strong>${count}</strong> бойцов · Клуб <strong>${escapeHtml(clubName)}</strong> (#${escapeHtml(clubTag)})`;
-    }
+    const tagButton = document.getElementById("brawlTagCopyBtn");
+    tagButton.firstChild.textContent = "#" + this.tag.replace(/^#/,"") + " ";
+
   }
 
   openAddFriendDialog() {
@@ -856,15 +851,6 @@ class BrawlStarsService {
     const trophiesEl = document.getElementById("brawlTrophiesCount");
     if (trophiesEl) trophiesEl.textContent = (p.trophies || 0).toLocaleString("ru-RU");
 
-    const statusEl = document.getElementById("brawlTelemetryStatus");
-    if (statusEl) {
-      const brawlerCount = Object.keys(p.brawlers || {}).length || 0;
-      const syncStr = this.lastSyncTime
-        ? `Обновлено ${this.lastSyncTime.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`
-        : "В сети";
-      statusEl.textContent = `${(p.trophies || 0).toLocaleString("ru-RU")} кубков · ${brawlerCount} бойцов · ${syncStr}`;
-    }
-
     const livePill = document.getElementById("brawlLiveStatusPill");
     if (livePill) {
       const isDirect = this.syncSource === "live-proxy" || this.syncSource === "local-api";
@@ -872,14 +858,14 @@ class BrawlStarsService {
         ? this.lastSyncTime.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
         : "";
       livePill.innerHTML = isDirect
-        ? `<span class="brawl-status-dot"></span> Прямой эфир · Live (${timeTag})`
-        : `<span class="brawl-status-dot"></span> Авто-синк · ${timeTag || "Снимок"}`;
+        ? `<span class="brawl-status-dot"></span> В сети (${timeTag})`
+        : `<span class="brawl-status-dot"></span> Обновлено · ${timeTag || "Снимок"}`;
     }
 
     const battlesBtnSpan = document.querySelector("#btnBrawlTabBattles span");
     if (battlesBtnSpan) {
       const len = Array.isArray(p.battles) ? p.battles.length : 0;
-      battlesBtnSpan.textContent = `История боёв (${len})`;
+      battlesBtnSpan.textContent = `Бои · ${len}`;
     }
   }
 
@@ -887,7 +873,7 @@ class BrawlStarsService {
     const p = this.player;
     if (!p) return;
 
-    const brawlerCount = Object.keys(p.brawlers || {}).length || 108;
+    const brawlerCount = Object.keys(p.brawlers || {}).length;
     const wins3v3 = p["3vs3Victories"] || 2840;
     const winsSolo = p.soloVictories || 633;
     const winsDuo = p.duoVictories || 918;
@@ -910,8 +896,8 @@ class BrawlStarsService {
           <span class="brawl-sc-icon">${PS5Icons.brawl.users}</span>
           <span class="brawl-sc-kicker">БОЙЦЫ</span>
         </div>
-        <span class="brawl-sc-val">${brawlerCount}<span class="brawl-sc-denom"> / 108</span></span>
-        <span class="brawl-sc-lbl">КОЛЛЕКЦИЯ ОТКРЫТА</span>
+        <span class="brawl-sc-val">${brawlerCount}</span>
+        <span class="brawl-sc-lbl">В КОЛЛЕКЦИИ</span>
       </div>
       <div class="brawl-stat-chip is-fame" style="--stagger-idx: 2">
         <div class="brawl-sc-head">
@@ -1038,12 +1024,12 @@ class BrawlStarsService {
               <span class="brawl-btd-max">РЕКОРД: ${maxTrophies.toLocaleString("ru-RU")}</span>
             </div>
             <div class="brawl-pwr-badge ${power === 11 ? "is-pwr11" : ""}">
-              <span class="brawl-pwr-label">POWER</span>
+              <span class="brawl-pwr-label">СИЛА</span>
               <span class="brawl-pwr-val">${power}</span>
             </div>
             <div class="brawl-streak-badge ${winStreak > 0 ? "is-hot" : ""}">
               <span class="brawl-streak-icon">${PS5Icons.brawl.flame}</span>
-              <span class="brawl-streak-val">${winStreak} ВИНСТРИК</span>
+              <span class="brawl-streak-val">СЕРИЯ · ${winStreak}</span>
               <span class="brawl-streak-max">(МАКС: ${maxWinStreak})</span>
             </div>
           </div>
@@ -1089,7 +1075,7 @@ class BrawlStarsService {
 
           <!-- Quick Switcher for Top Brawlers -->
           <div class="brawl-top-switch-row">
-            <span class="brawl-ts-label">Топ бойцы аккаунта:</span>
+            <span class="brawl-ts-label">Лучшие бойцы</span>
             <div class="brawl-ts-buttons">
               ${brawlerList.slice(0, 7).map((b) => {
                 const miniPortrait = getBrawlerAvatarUrl(b);
@@ -1194,13 +1180,15 @@ class BrawlStarsService {
       list = list.filter((b) => (b.name || "").toLowerCase().includes(q));
     }
 
-    // Sort by trophies descending
-    list.sort((a, b) => (b.trophies || 0) - (a.trophies || 0));
+    const sort = document.getElementById("bsSort").value;
+    const field = sort === "record" ? "highestTrophies" : sort;
+    list.sort((a,b) => sort === "name" ? a.name.localeCompare(b.name) :
+      (b[field] || 0) - (a[field] || 0) || b.trophies - a.trophies);
 
     const countEl = document.getElementById("brawlRosterCountText");
-    if (countEl) countEl.textContent = `Показано ${list.length} из ${Object.keys(brawlers).length} бойцов`;
+    if (countEl) countEl.textContent = `${list.length} из ${Object.keys(brawlers).length}`;
 
-    const sig = `${this.brawlerFilter}|${this.searchQuery.trim()}|${list.map((b) => `${b.id}:${b.trophies}`).join(",")}`;
+    const sig = `${sort}|${this.brawlerFilter}|${this.searchQuery.trim()}|${list.map((b) => `${b.id}:${b.trophies}`).join(",")}`;
     if (this._renderedGridSig === sig && container.querySelector(".brawler-grid-card")) {
       this.highlightSelectedBrawlerCard();
       return;
@@ -1211,9 +1199,15 @@ class BrawlStarsService {
     if (list.length === 0) {
       container.innerHTML = `
         <div class="brawl-empty-state">
-          <span>По запросу «${escapeHtml(this.searchQuery)}» бойцы не найдены</span>
+          <span>Подходящих бойцов нет</span>
+          <button type="button" class="brawl-cb-btn">Сбросить фильтры</button>
         </div>
       `;
+      container.querySelector("button").onclick = () => {
+        this.searchQuery = "";
+        document.getElementById("brawlBrawlerSearchInput").value = "";
+        document.querySelector('#brawlFilterPills [data-filter="all"]').click();
+      };
       return;
     }
 
@@ -1278,17 +1272,8 @@ class BrawlStarsService {
 
         this.selectBrawler(card.dataset.brawler);
 
-        // Smoothly scroll only the Brawl Stars view back up so the spotlight hero is visible without breaking the layout
-        const brawlView = document.getElementById("ps5BrawlStarsView");
-        if (brawlView && brawlView.scrollTop > 80) {
-          brawlView.scrollTo({ top: 0, behavior: "smooth" });
-        }
-        // Safety guard: ensure outer shell containers are never scrolled out of place
-        if (window.scrollY !== 0) window.scrollTo(0, 0);
-        const stage = document.getElementById("viewportStage");
-        if (stage && stage.scrollTop !== 0) stage.scrollTop = 0;
-        const screen = document.getElementById("stageHome");
-        if (screen && screen.scrollTop !== 0) screen.scrollTop = 0;
+        this.showPanel("roster");
+        document.getElementById("btnBrawlTabRoster").focus({preventScroll:true});
       });
       card.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -1310,16 +1295,25 @@ class BrawlStarsService {
     const container = document.getElementById("brawlBattlesList");
     if (!container) return;
 
-    const battles = p.battles || [];
-    if (battles.length === 0) {
-      container.innerHTML = `<div class="brawl-empty-state">История боёв временно недоступна</div>`;
+    const all = p.battles || [];
+    const result = b => {
+      if (/draw|ничья/i.test(b.result)) return "draw";
+      if (b.victory === true || /^(victory|rank 1)$/i.test(b.result)) return "win";
+      return b.victory === false || /^defeat$/i.test(b.result) ? "loss" : "other";
+    };
+    const filter = document.getElementById("bsResult").value;
+    const battles = all.filter(b => filter === "all" || result(b) === filter);
+    const wins = battles.filter(b => result(b) === "win").length;
+    const delta = battles.reduce((sum,b) => sum + (Number(b.trophyChange) || 0), 0);
+    document.getElementById("bsForm").textContent = battles.length
+      ? `Матчей: ${battles.length}   ·   Побед: ${wins}   ·   Кубки: ${delta>0?"+":""}${delta}` : "";
+    if (!battles.length) {
+      this._renderedBattlesSig = "";
+      container.innerHTML = '<div class="brawl-empty-state">' + (all.length ? "Нет боёв с таким результатом" : "История боёв пока недоступна") + '</div>';
       return;
     }
-
-    const battleSig = `${battles.length}|${battles[0]?.timestamp || ""}|${battles[0]?.result || ""}`;
-    if (this._renderedBattlesSig === battleSig && container.querySelector(".brawl-battle-card")) {
-      return;
-    }
+    const battleSig = filter + JSON.stringify(battles);
+    if (this._renderedBattlesSig === battleSig && container.childElementCount) return;
     this._renderedBattlesSig = battleSig;
 
     const brawlerIdByName = new Map();
@@ -1333,9 +1327,9 @@ class BrawlStarsService {
     container.innerHTML = battles.map((b, bIdx) => {
       const mode = b.event?.mode || "3v3";
       const map = b.event?.map || "Арена боя";
-      const isVictory = b.victory === true || (b.result && b.result.toLowerCase().includes("victory")) || (b.result && b.result.includes("Rank 1"));
-      const isDefeat = b.victory === false || (b.result && b.result.toLowerCase().includes("defeat"));
-      const resultText = isVictory ? "ПОБЕДА" : (isDefeat ? "ПОРАЖЕНИЕ" : (b.result || "МАТЧ"));
+      const isVictory = result(b) === "win";
+      const outcomeClass = isVictory ? "is-win" : result(b) === "loss" ? "is-loss" : "is-neutral";
+      const resultText = {win:"ПОБЕДА",loss:"ПОРАЖЕНИЕ",draw:"НИЧЬЯ",other:"МАТЧ"}[result(b)];
       const trophyDelta = b.trophyChange;
       const trophyStr = trophyDelta !== null && trophyDelta !== undefined
         ? (trophyDelta > 0 ? `+${trophyDelta}` : `${trophyDelta}`)
@@ -1360,8 +1354,8 @@ class BrawlStarsService {
       const battleStagger = bIdx < 12 ? `style="--battle-stagger: ${bIdx * 26}ms"` : "";
 
       return `
-        <article class="brawl-battle-card ${isVictory ? "is-win" : "is-loss"} ${bIdx < 12 ? "is-stagger-enter" : ""}" ${battleStagger}>
-          <div class="bbc-result-pill ${isVictory ? "is-win" : "is-loss"}">
+        <article class="brawl-battle-card ${outcomeClass} ${bIdx < 12 ? "is-stagger-enter" : ""}" ${battleStagger}>
+          <div class="bbc-result-pill ${outcomeClass}">
             <span class="bbc-rp-text">${resultText}</span>
             ${trophyStr ? `<strong class="bbc-rp-delta">${trophyStr} ${PS5Icons.brawl.trophy}</strong>` : ""}
           </div>
@@ -1419,53 +1413,53 @@ class BrawlStarsService {
    * VIEW TABS, PROFILE FRIEND ACTIONS & FILTER CONTROLS
    * ============================================================ */
   initViewTabListeners() {
-    const btnRoster = document.getElementById("btnBrawlTabRoster");
-    const btnBattles = document.getElementById("btnBrawlTabBattles");
-
-    const stageRoster = document.getElementById("brawlStageRoster");
-    const stageBattles = document.getElementById("brawlStageBattles");
-
-    const setTab = (tab) => {
-      const normalized = tab === "battles" ? "battles" : "roster";
-      this.activeTab = normalized;
-      try { SoundEngine.enter(); } catch (_) {}
-
-      if (btnRoster) {
-        btnRoster.classList.toggle("is-active", normalized === "roster");
-        btnRoster.setAttribute("aria-selected", String(normalized === "roster"));
-      }
-      if (btnBattles) {
-        btnBattles.classList.toggle("is-active", normalized === "battles");
-        btnBattles.setAttribute("aria-selected", String(normalized === "battles"));
-      }
-
-      if (stageRoster) stageRoster.hidden = normalized !== "roster";
-      if (stageBattles) stageBattles.hidden = normalized !== "battles";
-
-      const targetStage = normalized === "battles" ? stageBattles : stageRoster;
-      if (targetStage && targetStage.animate) {
-        targetStage.animate(
-          [
-            { opacity: 0, transform: "translate3d(0, 14px, 0) scale(0.986)" },
-            { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }
-          ],
-          { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "both" }
-        );
-      }
-
-      this.updateBrawlIndicators();
-      if (window.initSpotlightAndTilt) {
-        window.initSpotlightAndTilt();
-      }
+    const view = document.getElementById("ps5BrawlStarsView");
+    const panels = {
+      roster:["btnBrawlTabRoster","brawlStageRoster"],
+      collection:["btnBrawlCollection","bsCollection"],
+      battles:["btnBrawlTabBattles","brawlStageBattles"]
     };
-
+    const keys = Object.keys(panels);
+    this.showPanel = key => {
+      if (this.activeTab === "collection") this.collectionScroll = view.scrollTop;
+      this.activeTab = key;
+      for (const [name,[tabId,panelId]] of Object.entries(panels)) {
+        const tab = document.getElementById(tabId);
+        tab.classList.toggle("is-active",name === key);
+        tab.setAttribute("aria-selected",String(name === key));
+        tab.tabIndex = name === key ? 0 : -1;
+        document.getElementById(panelId).hidden = name !== key;
+      }
+      view.scrollTo({top:key === "collection" ? this.collectionScroll || 0 : 0,behavior:"instant"});
+      this.updateBrawlIndicators();
+    };
+    keys.forEach((key,i) => {
+      const [tabId,panelId] = panels[key];
+      const tab = document.getElementById(tabId);
+      tab.setAttribute("aria-controls",panelId);
+      tab.tabIndex = this.activeTab === key ? 0 : -1;
+      document.getElementById(panelId).setAttribute("aria-labelledby",tabId);
+      tab.onclick = () => this.showPanel(key);
+      tab.onkeydown = e => {
+        if (!["ArrowLeft","ArrowRight","Home","End"].includes(e.key)) return;
+        e.preventDefault();
+        const index = e.key === "Home" ? 0 : e.key === "End" ? keys.length-1 :
+          (i + keys.length + (e.key==="ArrowRight"?1:-1)) % keys.length;
+        this.showPanel(keys[index]);
+        document.getElementById(panels[keys[index]][0]).focus({preventScroll:true});
+      };
+    });
     if (!this._resizeBound) {
       this._resizeBound = true;
       window.addEventListener("resize", () => this.updateBrawlIndicators(), { passive: true });
+      view.addEventListener("keydown", e => {
+        if (e.key !== "Escape" && e.target.closest("button,select,input,.brawler-grid-card")) e.stopPropagation();
+      });
     }
-
-    if (btnRoster) btnRoster.onclick = () => setTab("roster");
-    if (btnBattles) btnBattles.onclick = () => setTab("battles");
+    document.getElementById("btnBrawlCollection").querySelector("span").textContent =
+      "Бойцы · " + Object.keys(this.player?.brawlers || {}).length;
+    document.getElementById("bsSort").onchange = () => this.renderBrawlersGrid();
+    document.getElementById("bsResult").onchange = () => this.renderBattleHistory();
 
     // Filter Pills
     document.querySelectorAll(".brawl-filter-pill").forEach((pill) => {
@@ -1489,8 +1483,9 @@ class BrawlStarsService {
     }
 
     // Header & Profile Add Friend buttons
-    const copyTag = () => {
-      navigator.clipboard?.writeText(this.tag);
+    const copyTag = async () => {
+      try { await navigator.clipboard.writeText(this.tag); }
+      catch { this.notifyChange("Тег игрока", "#" + this.tag, "info"); return; }
       try { SoundEngine.enter(); } catch (_) {}
       this.notifyChange("Тег скопирован", `#${this.tag} скопирован в буфер обмена`, "info");
     };
@@ -1506,9 +1501,6 @@ class BrawlStarsService {
       };
     }
 
-    const btnAddFriend = document.getElementById("btnBrawlAddFriend");
-    if (btnAddFriend) btnAddFriend.onclick = () => this.openAddFriendDialog();
-
     const btnProfileQr = document.getElementById("btnBrawlProfileQr");
     if (btnProfileQr) btnProfileQr.onclick = () => this.openAddFriendDialog();
 
@@ -1519,9 +1511,6 @@ class BrawlStarsService {
         window.open(`https://link.brawlstars.com/invite/friend/ru?tag=${this.tag}`, "_blank", "noopener,noreferrer");
       };
     }
-
-    const btnProfileCopyTag = document.getElementById("btnBrawlProfileCopyTag");
-    if (btnProfileCopyTag) btnProfileCopyTag.onclick = copyTag;
 
     const btnProfilePs5 = document.getElementById("btnBrawlProfilePs5Friend");
     if (btnProfilePs5) {
@@ -1534,8 +1523,7 @@ class BrawlStarsService {
     const btnTrophies = document.getElementById("btnBrawlTrophiesView");
     if (btnTrophies) {
       btnTrophies.onclick = () => {
-        const psnBtn = document.getElementById("btnOpenPsnModal");
-        if (psnBtn) psnBtn.click();
+        window.openTrophyCollectionModal?.();
       };
     }
 
@@ -1543,8 +1531,10 @@ class BrawlStarsService {
     if (tagCopyBtn) tagCopyBtn.onclick = copyTag;
 
     // Invite Modal controls
-    document.getElementById("btnCloseBrawlInvite")?.addEventListener("click", () => this.closeAddFriendDialog());
-    document.getElementById("backdropBrawlInvite")?.addEventListener("click", () => this.closeAddFriendDialog());
+    for (const id of ["btnCloseBrawlInvite","backdropBrawlInvite"]) {
+      const button = document.getElementById(id);
+      if (button) button.onclick = () => this.closeAddFriendDialog();
+    }
     const btnModalCopyPlayer = document.getElementById("btnModalCopyPlayerTag");
     if (btnModalCopyPlayer) btnModalCopyPlayer.onclick = copyTag;
 

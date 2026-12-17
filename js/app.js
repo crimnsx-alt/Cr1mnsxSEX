@@ -24,7 +24,7 @@ import { PS5Icons } from "./icons.js?v=20261202_tw";
 import { PS5ParticleEngine } from "./particles.js?v=20261126_eco_m1";
 import { twitchService } from "./twitch-service.js?v=20261125_fast_v2";
 import { youtubeService } from "./youtube-service.js?v=20261125_fast_v2";
-import { brawlService } from "./brawl-service.js?v=20261201_tg_sync";
+import { brawlService } from "./brawl-service.js?v=hub4";
 import { getLiveSyncSettings } from "./live-sync-config.js";
 import {
   isOwnerAuthorized,
