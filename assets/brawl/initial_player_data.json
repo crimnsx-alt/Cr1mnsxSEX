@@ -5,7 +5,7 @@
   "icon": {
     "id": 28001148
   },
-  "trophies": 44176,
+  "trophies": 44172,
   "highestTrophies": 44176,
   "totalPrestigeLevel": 14,
   "fame": 26248,
@@ -3423,10 +3423,10 @@
       "name": "SHADE",
       "power": 11,
       "rank": 4,
-      "trophies": 879,
+      "trophies": 875,
       "highestTrophies": 881,
       "prestigeLevel": 0,
-      "currentWinStreak": 1,
+      "currentWinStreak": 0,
       "maxWinStreak": 10,
       "skin": {
         "id": 29001036,
@@ -4288,6 +4288,115 @@
     }
   },
   "battles": [
+    {
+      "timestamp": "2026-12-18T06:46:43.000Z",
+      "ranked": false,
+      "event": {
+        "id": 15001109,
+        "mode": "trioShowdown",
+        "modeId": 38,
+        "map": "Truth"
+      },
+      "result": "Rank 4",
+      "victory": false,
+      "trophyChange": -4,
+      "type": "ranked",
+      "teams": [
+        [
+          {
+            "tag": "28L8Y2C2R0",
+            "name": "Musor",
+            "brawler": "lily",
+            "brawlerTrophies": 689,
+            "brawlerPower": 9
+          },
+          {
+            "tag": "YRGU02RR2",
+            "name": "topres£&ska",
+            "brawler": "gray",
+            "brawlerTrophies": 1049,
+            "brawlerPower": 11
+          },
+          {
+            "tag": "28L2J89J8U",
+            "name": "qNoKeRp",
+            "brawler": "spike",
+            "brawlerTrophies": 1172,
+            "brawlerPower": 10
+          }
+        ],
+        [
+          {
+            "tag": "YGR0C9290",
+            "name": "rfe",
+            "brawler": "rey",
+            "brawlerTrophies": 933,
+            "brawlerPower": 8
+          },
+          {
+            "tag": "2YU09VUQUQ",
+            "name": "أرتيوم",
+            "brawler": "buzz",
+            "brawlerTrophies": 290,
+            "brawlerPower": 11
+          },
+          {
+            "tag": "2C82JCLLRL",
+            "name": "Lay's",
+            "brawler": "damian",
+            "brawlerTrophies": 833,
+            "brawlerPower": 9
+          }
+        ],
+        [
+          {
+            "tag": "2UJ2YQJPUC",
+            "name": "cat girl🐾",
+            "brawler": "leon",
+            "brawlerTrophies": 472,
+            "brawlerPower": 9
+          },
+          {
+            "tag": "2898J0RJ9V",
+            "name": "kirilolo556",
+            "brawler": "thunder_frogs",
+            "brawlerTrophies": 692,
+            "brawlerPower": 9
+          },
+          {
+            "tag": "9UPUYY892",
+            "name": "28mobnai",
+            "brawler": "ash",
+            "brawlerTrophies": 916,
+            "brawlerPower": 8
+          }
+        ],
+        [
+          {
+            "tag": "2LQR9YV8RL",
+            "name": "FUT|wezzy",
+            "brawler": "gus",
+            "brawlerTrophies": 645,
+            "brawlerPower": 11
+          },
+          {
+            "tag": "2RGUQJQ0R",
+            "name": "Cr1mnsx",
+            "brawler": "shade",
+            "brawlerTrophies": 879,
+            "brawlerPower": 11
+          },
+          {
+            "tag": "2G0LUP8CR",
+            "name": "vovandosik 4.0",
+            "brawler": "thunder_frogs",
+            "brawlerTrophies": 533,
+            "brawlerPower": 11
+          }
+        ]
+      ],
+      "bots": false
+    },
     {
       "timestamp": "2026-12-18T05:45:13.000Z",
       "ranked": true,
@@ -7671,119 +7780,10 @@
         ]
       ],
       "bots": false
-    },
-    {
-      "timestamp": "2026-12-17T08:49:48.000Z",
-      "ranked": false,
-      "event": {
-        "id": 15001218,
-        "mode": "trioShowdown",
-        "modeId": 38,
-        "map": "Starfruit Supernova"
-      },
-      "result": "Rank 1",
-      "victory": true,
-      "trophyChange": 16,
-      "type": "ranked",
-      "teams": [
-        [
-          {
-            "tag": "GRQP9PLUJ",
-            "name": "Light",
-            "brawler": "bea",
-            "brawlerTrophies": 532,
-            "brawlerPower": 11
-          },
-          {
-            "tag": "29P9JGULG",
-            "name": "lerijs_spice",
-            "brawler": "max",
-            "brawlerTrophies": 588,
-            "brawlerPower": 11
-          },
-          {
-            "tag": "2RGUQJQ0R",
-            "name": "Cr1mnsx",
-            "brawler": "nita",
-            "brawlerTrophies": 506,
-            "brawlerPower": 10
-          }
-        ],
-        [
-          {
-            "tag": "2YQCLGGRLG",
-            "name": "VOIS",
-            "brawler": "pierce",
-            "brawlerTrophies": 1051,
-            "brawlerPower": 11
-          },
-          {
-            "tag": "JRL9VJ0GY",
-            "name": "luka",
-            "brawler": "nita",
-            "brawlerTrophies": 752,
-            "brawlerPower": 10
-          },
-          {
-            "tag": "2V0UJGLPQV",
-            "name": "Kosta1610",
-            "brawler": "rey",
-            "brawlerTrophies": 713,
-            "brawlerPower": 7
-          }
-        ],
-        [
-          {
-            "tag": "8Y28VPLY9",
-            "name": "drago",
-            "brawler": "edgar",
-            "brawlerTrophies": 697,
-            "brawlerPower": 11
-          },
-          {
-            "tag": "2YVCGRJ02Y",
-            "name": "HALİT",
-            "brawler": "shade",
-            "brawlerTrophies": 394,
-            "brawlerPower": 11
-          },
-          {
-            "tag": "8RY00GC2L",
-            "name": "Lebby",
-            "brawler": "starr_nova",
-            "brawlerTrophies": 391,
-            "brawlerPower": 5
-          }
-        ],
-        [
-          {
-            "tag": "GC00LPYG2",
-            "name": "sqb〘Pt〙 最好的",
-            "brawler": "thunder_frogs",
-            "brawlerTrophies": 0,
-            "brawlerPower": 7
-          },
-          {
-            "tag": "2CRLU0Q99G",
-            "name": "мрак",
-            "brawler": "leon",
-            "brawlerTrophies": 0,
-            "brawlerPower": 5
-          },
-          {
-            "tag": "UQ0VV0VQ0",
-            "name": "꧁✞✞NiFkA✞✞",
-            "brawler": "trunk",
-            "brawlerTrophies": 252,
-            "brawlerPower": 8
-          }
-        ]
-      ],
-      "bots": false
     }
   ],
   "popularProfile": null,
   "premium": false,
-  "fetchedAt": 1797575745006,
-  "lastUpdated": "2026-12-18T06:35:46.773Z"
+  "fetchedAt": 1797576411189,
+  "lastUpdated": "2026-12-18T06:46:52.107Z"
 }
