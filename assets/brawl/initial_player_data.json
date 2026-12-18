@@ -8,7 +8,7 @@
   "trophies": 44183,
   "highestTrophies": 44183,
   "totalPrestigeLevel": 14,
-  "fame": 26248,
+  "fame": 26253,
   "fameTierName": "MARTIAN FAME III",
   "expLevel": 125,
   "expPoints": 81596,
@@ -693,7 +693,7 @@
       ],
       "buffies": {
         "gadget": true,
-        "starPower": false,
+        "starPower": true,
         "hyperCharge": true
       }
     },
@@ -7886,6 +7886,6 @@
   ],
   "popularProfile": null,
   "premium": false,
-  "fetchedAt": 1797577745654,
-  "lastUpdated": "2026-12-18T07:09:06.502Z"
+  "fetchedAt": 1797603952041,
+  "lastUpdated": "2026-12-18T14:25:53.031Z"
 }
