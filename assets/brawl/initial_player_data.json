@@ -11,9 +11,9 @@
   "fame": 26248,
   "fameTierName": "MARTIAN FAME III",
   "expLevel": 125,
-  "expPoints": 81588,
+  "expPoints": 81596,
   "isQualifiedFromChampionshipChallenge": false,
-  "3vs3Victories": 3007,
+  "3vs3Victories": 3008,
   "soloVictories": 635,
   "duoVictories": 944,
   "bestRoboRumbleTime": 5,
@@ -21,10 +21,10 @@
   "rankedSeasonId": 52,
   "rankedRank": 9,
   "rankedRankName": "GOLD III",
-  "rankedElo": 2739,
+  "rankedElo": 2869,
   "highestSeasonRankedRank": 9,
   "highestSeasonRankedRankName": "GOLD III",
-  "highestSeasonRankedElo": 2739,
+  "highestSeasonRankedElo": 2869,
   "highestAllTimeRankedRank": 12,
   "highestAllTimeRankedRankName": "DIAMOND III",
   "highestAllTimeRankedElo": 4094,
@@ -4289,6 +4289,166 @@
   },
   "battles": [
     {
+      "timestamp": "2026-12-18T06:59:24.000Z",
+      "ranked": true,
+      "event": {
+        "id": 15000010,
+        "mode": "gemGrab",
+        "modeId": 0,
+        "map": "Gem Fort"
+      },
+      "result": "Victory",
+      "victory": true,
+      "type": "soloRanked",
+      "duration": 90,
+      "starPlayerTag": "P928PUGRV",
+      "teams": [
+        [
+          {
+            "tag": "2RGUQJQ0R",
+            "name": "Cr1mnsx",
+            "brawler": "spike",
+            "brawlerTrophies": 9,
+            "brawlerRank": {
+              "league": "Gold",
+              "leagueSub": "III",
+              "formatted": "Gold III"
+            },
+            "brawlerPower": 11,
+            "stats": {
+              "kills": 3,
+              "deaths": 1,
+              "damageDealt": 27491,
+              "healing": 16914,
+              "damageTaken": 24106,
+              "modeStat": {
+                "type": "gemsHeld",
+                "value": 0
+              }
+            }
+          },
+          {
+            "tag": "P928PUGRV",
+            "name": "нюша",
+            "brawler": "emz",
+            "brawlerTrophies": 7,
+            "brawlerRank": {
+              "league": "Gold",
+              "leagueSub": "I",
+              "formatted": "Gold I"
+            },
+            "brawlerPower": 11,
+            "stats": {
+              "kills": 4,
+              "deaths": 1,
+              "damageDealt": 23634,
+              "healing": 6890,
+              "damageTaken": 18068,
+              "modeStat": {
+                "type": "gemsHeld",
+                "value": 10
+              }
+            }
+          },
+          {
+            "tag": "2U8V9C2YV",
+            "name": "暗•|ᴅᴀʀᴋ",
+            "brawler": "bibi",
+            "brawlerTrophies": 9,
+            "brawlerRank": {
+              "league": "Gold",
+              "leagueSub": "III",
+              "formatted": "Gold III"
+            },
+            "brawlerPower": 11,
+            "stats": {
+              "kills": 2,
+              "deaths": 3,
+              "damageDealt": 40652,
+              "healing": 17454,
+              "damageTaken": 48127,
+              "modeStat": {
+                "type": "gemsHeld",
+                "value": 0
+              }
+            }
+          }
+        ],
+        [
+          {
+            "tag": "2UQYQQLVQU",
+            "name": "TOMAR753",
+            "brawler": "griff",
+            "brawlerTrophies": 9,
+            "brawlerRank": {
+              "league": "Gold",
+              "leagueSub": "III",
+              "formatted": "Gold III"
+            },
+            "brawlerPower": 11,
+            "stats": {
+              "kills": 1,
+              "deaths": 3,
+              "damageDealt": 51002,
+              "healing": 11461,
+              "damageTaken": 33661,
+              "modeStat": {
+                "type": "gemsHeld",
+                "value": 0
+              }
+            }
+          },
+          {
+            "tag": "2CYURP29QJ",
+            "name": "red velvet",
+            "brawler": "edgar",
+            "brawlerTrophies": 9,
+            "brawlerRank": {
+              "league": "Gold",
+              "leagueSub": "III",
+              "formatted": "Gold III"
+            },
+            "brawlerPower": 11,
+            "stats": {
+              "kills": 2,
+              "deaths": 3,
+              "damageDealt": 22682,
+              "healing": 14671,
+              "damageTaken": 39972,
+              "modeStat": {
+                "type": "gemsHeld",
+                "value": 2
+              }
+            }
+          },
+          {
+            "tag": "R9RU2Y080",
+            "name": "SKReaMeR",
+            "brawler": "tick",
+            "brawlerTrophies": 9,
+            "brawlerRank": {
+              "league": "Gold",
+              "leagueSub": "III",
+              "formatted": "Gold III"
+            },
+            "brawlerPower": 11,
+            "stats": {
+              "kills": 2,
+              "deaths": 3,
+              "damageDealt": 16617,
+              "healing": 3744,
+              "damageTaken": 18144,
+              "modeStat": {
+                "type": "gemsHeld",
+                "value": 0
+              }
+            }
+          }
+        ]
+      ],
+      "bots": false
+    },
+    {
       "timestamp": "2026-12-18T06:57:11.000Z",
       "ranked": true,
       "event": {
@@ -7722,119 +7882,10 @@
         ]
       ],
       "bots": false
-    },
-    {
-      "timestamp": "2026-12-17T11:26:54.000Z",
-      "ranked": false,
-      "event": {
-        "id": 15001218,
-        "mode": "trioShowdown",
-        "modeId": 38,
-        "map": "Starfruit Supernova"
-      },
-      "result": "Rank 1",
-      "victory": true,
-      "trophyChange": 12,
-      "type": "ranked",
-      "teams": [
-        [
-          {
-            "tag": "20VCU8VJP8",
-            "name": "babomausi",
-            "brawler": "moe",
-            "brawlerTrophies": 1596,
-            "brawlerPower": 10
-          },
-          {
-            "tag": "P2R8UU8CP",
-            "name": "ŁØĶÉ",
-            "brawler": "thunder_frogs",
-            "brawlerTrophies": 306,
-            "brawlerPower": 9
-          },
-          {
-            "tag": "2RGUQJQ0R",
-            "name": "Cr1mnsx",
-            "brawler": "chester",
-            "brawlerTrophies": 366,
-            "brawlerPower": 11
-          }
-        ],
-        [
-          {
-            "tag": "2UPCRGQ8YJ",
-            "name": "Глеб 666",
-            "brawler": "grom",
-            "brawlerTrophies": 437,
-            "brawlerPower": 7
-          },
-          {
-            "tag": "P9JLPC9YQ",
-            "name": "Boru",
-            "brawler": "leon",
-            "brawlerTrophies": 1254,
-            "brawlerPower": 11
-          },
-          {
-            "tag": "GGVQJP09L",
-            "name": "ElyaS⭐",
-            "brawler": "rey",
-            "brawlerTrophies": 506,
-            "brawlerPower": 11
-          }
-        ],
-        [
-          {
-            "tag": "8080G98Q9",
-            "name": "ShaYnuS",
-            "brawler": "thunder_frogs",
-            "brawlerTrophies": 1540,
-            "brawlerPower": 11
-          },
-          {
-            "tag": "8C88Q988U",
-            "name": "Pasces",
-            "brawler": "bo",
-            "brawlerTrophies": 477,
-            "brawlerPower": 7
-          },
-          {
-            "tag": "9CY8UV0QR",
-            "name": "LianBrawl5",
-            "brawler": "rey",
-            "brawlerTrophies": 223,
-            "brawlerPower": 9
-          }
-        ],
-        [
-          {
-            "tag": "82PRPQ2U2",
-            "name": "BERKE",
-            "brawler": "wendy",
-            "brawlerTrophies": 280,
-            "brawlerPower": 11
-          },
-          {
-            "tag": "L92P00J88",
-            "name": "The Huyner 2",
-            "brawler": "thunder_frogs",
-            "brawlerTrophies": 1109,
-            "brawlerPower": 11
-          },
-          {
-            "tag": "2UJPUVPLPC",
-            "name": "ylikass",
-            "brawler": "mandy",
-            "brawlerTrophies": 1101,
-            "brawlerPower": 9
-          }
-        ]
-      ],
-      "bots": false
     }
   ],
   "popularProfile": null,
   "premium": false,
-  "fetchedAt": 1797577076909,
-  "lastUpdated": "2026-12-18T06:57:57.763Z"
+  "fetchedAt": 1797577745654,
+  "lastUpdated": "2026-12-18T07:09:06.502Z"
 }
