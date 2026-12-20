@@ -5,17 +5,17 @@
   "icon": {
     "id": 28001148
   },
-  "trophies": 44183,
-  "highestTrophies": 44183,
+  "trophies": 44203,
+  "highestTrophies": 44203,
   "totalPrestigeLevel": 14,
   "fame": 26253,
   "fameTierName": "MARTIAN FAME III",
   "expLevel": 125,
-  "expPoints": 81596,
+  "expPoints": 81608,
   "isQualifiedFromChampionshipChallenge": false,
   "3vs3Victories": 3008,
   "soloVictories": 635,
-  "duoVictories": 944,
+  "duoVictories": 945,
   "bestRoboRumbleTime": 5,
   "bestTimeAsBigBrawler": 0,
   "rankedSeasonId": 52,
@@ -3621,11 +3621,11 @@
       "name": "JAE-YONG",
       "power": 8,
       "rank": 1,
-      "trophies": 217,
-      "highestTrophies": 217,
+      "trophies": 237,
+      "highestTrophies": 237,
       "prestigeLevel": 0,
-      "currentWinStreak": 9,
-      "maxWinStreak": 9,
+      "currentWinStreak": 10,
+      "maxWinStreak": 10,
       "skin": {
         "id": 29001155,
         "name": "JAE-YONG"
@@ -4288,6 +4288,115 @@
     }
   },
   "battles": [
+    {
+      "timestamp": "2026-12-20T17:22:40.000Z",
+      "ranked": false,
+      "event": {
+        "id": 15000961,
+        "mode": "trioShowdown",
+        "modeId": 38,
+        "map": "Flying Fantasies"
+      },
+      "result": "Rank 1",
+      "victory": true,
+      "trophyChange": 20,
+      "type": "ranked",
+      "teams": [
+        [
+          {
+            "tag": "2GYQUYL89G",
+            "name": "ST |adam",
+            "brawler": "surge",
+            "brawlerTrophies": 223,
+            "brawlerPower": 10
+          },
+          {
+            "tag": "2RGUQJQ0R",
+            "name": "Cr1mnsx",
+            "brawler": "jae-yong",
+            "brawlerTrophies": 217,
+            "brawlerPower": 8
+          },
+          {
+            "tag": "RJ20RGC2U",
+            "name": "петрушка",
+            "brawler": "thunder_frogs",
+            "brawlerTrophies": 216,
+            "brawlerPower": 9
+          }
+        ],
+        [
+          {
+            "tag": "2L9902QPCR",
+            "name": "Brawler",
+            "brawler": "barley",
+            "brawlerTrophies": 228,
+            "brawlerPower": 9
+          },
+          {
+            "tag": "2QVV2RJPC9",
+            "name": "Brawler",
+            "brawler": "griff",
+            "brawlerTrophies": 204,
+            "brawlerPower": 10
+          },
+          {
+            "tag": "2JCGLQJGC2",
+            "name": "Brawler",
+            "brawler": "nita",
+            "brawlerTrophies": 208,
+            "brawlerPower": 8
+          }
+        ],
+        [
+          {
+            "tag": "2J8LUYJQPL",
+            "name": "Brawler",
+            "brawler": "buzz",
+            "brawlerTrophies": 210,
+            "brawlerPower": 10
+          },
+          {
+            "tag": "2V0QCQYQYJ",
+            "name": "Brawler",
+            "brawler": "ash",
+            "brawlerTrophies": 228,
+            "brawlerPower": 8
+          },
+          {
+            "tag": "2RC02VP2PV",
+            "name": "Brawler",
+            "brawler": "8-bit",
+            "brawlerTrophies": 229,
+            "brawlerPower": 8
+          }
+        ],
+        [
+          {
+            "tag": "UQ2GG9RUV",
+            "name": "Brawler",
+            "brawler": "chester",
+            "brawlerTrophies": 210,
+            "brawlerPower": 10
+          },
+          {
+            "tag": "2G8G990G8Q",
+            "name": "Brawler",
+            "brawler": "poco",
+            "brawlerTrophies": 226,
+            "brawlerPower": 8
+          },
+          {
+            "tag": "2GY2LCJLCG",
+            "name": "Brawler",
+            "brawler": "brock",
+            "brawlerTrophies": 221,
+            "brawlerPower": 10
+          }
+        ]
+      ],
+      "bots": true
+    },
     {
       "timestamp": "2026-12-18T06:59:24.000Z",
       "ranked": true,
@@ -7752,140 +7861,10 @@
         ]
       ],
       "bots": false
-    },
-    {
-      "timestamp": "2026-12-17T12:24:20.000Z",
-      "ranked": false,
-      "event": {
-        "id": 0,
-        "mode": "bounty",
-        "modeId": 3,
-        "map": "Competition Entry"
-      },
-      "result": "Victory",
-      "victory": true,
-      "type": "ranked",
-      "duration": 62,
-      "starPlayerTag": "2RGUQJQ0R",
-      "teams": [
-        [
-          {
-            "tag": "J0Y9C9PL",
-            "name": "ralfie111-",
-            "brawler": "lola",
-            "brawlerTrophies": 63,
-            "brawlerPower": 4,
-            "stats": {
-              "kills": 2,
-              "deaths": 2,
-              "damageDealt": 17469,
-              "healing": 2704,
-              "damageTaken": 16380,
-              "modeStat": {
-                "type": "bountyStars",
-                "value": 4
-              }
-            }
-          },
-          {
-            "tag": "YCCJ2V9LQ",
-            "name": "mido2008",
-            "brawler": "ruby",
-            "brawlerTrophies": 326,
-            "brawlerPower": 9,
-            "stats": {
-              "kills": 3,
-              "deaths": 0,
-              "damageDealt": 9603,
-              "healing": 8776,
-              "damageTaken": 11575,
-              "modeStat": {
-                "type": "bountyStars",
-                "value": 7
-              }
-            }
-          },
-          {
-            "tag": "2RGUQJQ0R",
-            "name": "Cr1mnsx",
-            "brawler": "chester",
-            "brawlerTrophies": 378,
-            "brawlerPower": 11,
-            "stats": {
-              "kills": 4,
-              "deaths": 0,
-              "damageDealt": 27958,
-              "healing": 11880,
-              "damageTaken": 15689,
-              "modeStat": {
-                "type": "bountyStars",
-                "value": 9
-              }
-            }
-          }
-        ],
-        [
-          {
-            "tag": "8ULVYPLG8",
-            "name": "олесясвиноматка",
-            "brawler": "cordelius",
-            "brawlerTrophies": 210,
-            "brawlerPower": 4,
-            "stats": {
-              "kills": 0,
-              "deaths": 4,
-              "damageDealt": 12435,
-              "healing": 0,
-              "damageTaken": 18200,
-              "modeStat": {
-                "type": "bountyStars",
-                "value": 0
-              }
-            }
-          },
-          {
-            "tag": "GJY9QR2R8",
-            "name": "Кетчуп👅",
-            "brawler": "colette",
-            "brawlerTrophies": 419,
-            "brawlerPower": 11,
-            "stats": {
-              "kills": 1,
-              "deaths": 2,
-              "damageDealt": 14711,
-              "healing": 4560,
-              "damageTaken": 18960,
-              "modeStat": {
-                "type": "bountyStars",
-                "value": 3
-              }
-            }
-          },
-          {
-            "tag": "JRPCLV2GR",
-            "name": "Eşref Tek ☠️☠️",
-            "brawler": "cosmo",
-            "brawlerTrophies": 0,
-            "brawlerPower": 4,
-            "stats": {
-              "kills": 1,
-              "deaths": 3,
-              "damageDealt": 16498,
-              "healing": 3830,
-              "damageTaken": 17870,
-              "modeStat": {
-                "type": "bountyStars",
-                "value": 3
-              }
-            }
-          }
-        ]
-      ],
-      "bots": false
     }
   ],
   "popularProfile": null,
   "premium": false,
-  "fetchedAt": 1797787335564,
-  "lastUpdated": "2026-12-20T17:22:16.385Z"
+  "fetchedAt": 1797787992381,
+  "lastUpdated": "2026-12-20T17:33:12.937Z"
 }
