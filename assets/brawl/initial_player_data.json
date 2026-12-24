@@ -5,17 +5,17 @@
   "icon": {
     "id": 28001148
   },
-  "trophies": 44348,
-  "highestTrophies": 44351,
+  "trophies": 44369,
+  "highestTrophies": 44369,
   "totalPrestigeLevel": 14,
   "fame": 26303,
   "fameTierName": "MARTIAN FAME III",
   "expLevel": 125,
-  "expPoints": 81768,
+  "expPoints": 81780,
   "isQualifiedFromChampionshipChallenge": false,
   "3vs3Victories": 3015,
   "soloVictories": 635,
-  "duoVictories": 950,
+  "duoVictories": 951,
   "bestRoboRumbleTime": 5,
   "bestTimeAsBigBrawler": 0,
   "rankedSeasonId": 52,
@@ -3946,11 +3946,11 @@
       "name": "NAJIA",
       "power": 9,
       "rank": 1,
-      "trophies": 162,
-      "highestTrophies": 162,
+      "trophies": 183,
+      "highestTrophies": 183,
       "prestigeLevel": 0,
-      "currentWinStreak": 11,
-      "maxWinStreak": 11,
+      "currentWinStreak": 12,
+      "maxWinStreak": 12,
       "skin": {
         "id": 29001510,
         "name": "NAJIA"
@@ -4302,6 +4302,115 @@
     }
   },
   "battles": [
+    {
+      "timestamp": "2026-12-24T07:20:08.000Z",
+      "ranked": false,
+      "event": {
+        "id": 15000949,
+        "mode": "trioShowdown",
+        "modeId": 38,
+        "map": "Rockwall Brawl"
+      },
+      "result": "Rank 1",
+      "victory": true,
+      "trophyChange": 21,
+      "type": "ranked",
+      "teams": [
+        [
+          {
+            "tag": "2J0YQ0PCLQ",
+            "name": "yooyyoo",
+            "brawler": "jacky",
+            "brawlerTrophies": 188,
+            "brawlerPower": 6
+          },
+          {
+            "tag": "2RL8PL88VC",
+            "name": "Maxi2103",
+            "brawler": "clancy",
+            "brawlerTrophies": 195,
+            "brawlerPower": 5
+          },
+          {
+            "tag": "2RGUQJQ0R",
+            "name": "Cr1mnsx",
+            "brawler": "najia",
+            "brawlerTrophies": 162,
+            "brawlerPower": 9
+          }
+        ],
+        [
+          {
+            "tag": "2CQLCLVPUR",
+            "name": "Brawler",
+            "brawler": "bonnie",
+            "brawlerTrophies": 190,
+            "brawlerPower": 7
+          },
+          {
+            "tag": "22VQQ2GLPR",
+            "name": "@gene_bsmod",
+            "brawler": "max",
+            "brawlerTrophies": 181,
+            "brawlerPower": 5
+          },
+          {
+            "tag": "2J2UGP0RQJ",
+            "name": "Brawler",
+            "brawler": "chester",
+            "brawlerTrophies": 193,
+            "brawlerPower": 7
+          }
+        ],
+        [
+          {
+            "tag": "2G88ULRVYY",
+            "name": "Brawler",
+            "brawler": "vince",
+            "brawlerTrophies": 170,
+            "brawlerPower": 7
+          },
+          {
+            "tag": "2JQGRRR9Q2",
+            "name": "Brawler",
+            "brawler": "cordelius",
+            "brawlerTrophies": 166,
+            "brawlerPower": 5
+          },
+          {
+            "tag": "2CR8VU2JJL",
+            "name": "heliel_13",
+            "brawler": "najia",
+            "brawlerTrophies": 172,
+            "brawlerPower": 6
+          }
+        ],
+        [
+          {
+            "tag": "2RPYVLYC0Q",
+            "name": "Brawler",
+            "brawler": "colt",
+            "brawlerTrophies": 167,
+            "brawlerPower": 6
+          },
+          {
+            "tag": "2LLC2G2RYV",
+            "name": "Brawler",
+            "brawler": "pam",
+            "brawlerTrophies": 179,
+            "brawlerPower": 5
+          },
+          {
+            "tag": "2J9JJR82RU",
+            "name": "Brawler",
+            "brawler": "melodie",
+            "brawlerTrophies": 174,
+            "brawlerPower": 7
+          }
+        ]
+      ],
+      "bots": true
+    },
     {
       "timestamp": "2026-12-23T08:42:17.000Z",
       "ranked": false,
@@ -6946,119 +7055,10 @@
         ]
       ],
       "bots": false
-    },
-    {
-      "timestamp": "2026-12-21T07:49:34.000Z",
-      "ranked": false,
-      "event": {
-        "id": 15000992,
-        "mode": "trioShowdown",
-        "modeId": 38,
-        "map": "Lilypond Grove"
-      },
-      "result": "Rank 1",
-      "victory": true,
-      "trophyChange": 21,
-      "type": "ranked",
-      "teams": [
-        [
-          {
-            "tag": "20QC08CPVU",
-            "name": "Діма",
-            "brawler": "leon",
-            "brawlerTrophies": 1559,
-            "brawlerPower": 11
-          },
-          {
-            "tag": "2C29YLP08Y",
-            "name": "yahyabs",
-            "brawler": "pierce",
-            "brawlerTrophies": 761,
-            "brawlerPower": 10
-          },
-          {
-            "tag": "2RGUQJQ0R",
-            "name": "Cr1mnsx",
-            "brawler": "jae-yong",
-            "brawlerTrophies": 237,
-            "brawlerPower": 8
-          }
-        ],
-        [
-          {
-            "tag": "2UV2UQVQUY",
-            "name": "andy",
-            "brawler": "emz",
-            "brawlerTrophies": 1625,
-            "brawlerPower": 11
-          },
-          {
-            "tag": "2UVRLYUQVQ",
-            "name": "@романтик",
-            "brawler": "spike",
-            "brawlerTrophies": 912,
-            "brawlerPower": 11
-          },
-          {
-            "tag": "2VGLP8YRGP",
-            "name": "İMP/BARAN",
-            "brawler": "sirius",
-            "brawlerTrophies": 1973,
-            "brawlerPower": 11
-          }
-        ],
-        [
-          {
-            "tag": "2UYYUV0R22",
-            "name": "bacma",
-            "brawler": "cordelius",
-            "brawlerTrophies": 990,
-            "brawlerPower": 9
-          },
-          {
-            "tag": "9LLCQ802R",
-            "name": "✨️Genius!!🎮",
-            "brawler": "rey",
-            "brawlerTrophies": 362,
-            "brawlerPower": 11
-          },
-          {
-            "tag": "JQVLYRYGV",
-            "name": "yfggdg",
-            "brawler": "spike",
-            "brawlerTrophies": 624,
-            "brawlerPower": 10
-          }
-        ],
-        [
-          {
-            "tag": "2J0C0YCJQR",
-            "name": "monkeys are ga",
-            "brawler": "nani",
-            "brawlerTrophies": 876,
-            "brawlerPower": 10
-          },
-          {
-            "tag": "GG8QLVJ28",
-            "name": "its miaa #candy",
-            "brawler": "vince",
-            "brawlerTrophies": 282,
-            "brawlerPower": 11
-          },
-          {
-            "tag": "98VCVR29P",
-            "name": "li",
-            "brawler": "leon",
-            "brawlerTrophies": 856,
-            "brawlerPower": 9
-          }
-        ]
-      ],
-      "bots": false
     }
   ],
   "popularProfile": null,
   "premium": false,
-  "fetchedAt": 1798047992241,
-  "lastUpdated": "2026-12-23T17:46:33.365Z"
+  "fetchedAt": 1798110900477,
+  "lastUpdated": "2026-12-24T11:15:01.434Z"
 }
