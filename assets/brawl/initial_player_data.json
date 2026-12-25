@@ -5,15 +5,15 @@
   "icon": {
     "id": 28001148
   },
-  "trophies": 44492,
-  "highestTrophies": 44492,
+  "trophies": 44519,
+  "highestTrophies": 44519,
   "totalPrestigeLevel": 14,
-  "fame": 26463,
+  "fame": 26613,
   "fameTierName": "MARTIAN FAME III",
   "expLevel": 125,
-  "expPoints": 81872,
+  "expPoints": 81914,
   "isQualifiedFromChampionshipChallenge": false,
-  "3vs3Victories": 3019,
+  "3vs3Victories": 3022,
   "soloVictories": 635,
   "duoVictories": 956,
   "bestRoboRumbleTime": 5,
@@ -551,12 +551,12 @@
     "mortis": {
       "id": 16000011,
       "name": "MORTIS",
-      "power": 10,
+      "power": 11,
       "rank": 3,
-      "trophies": 501,
-      "highestTrophies": 508,
+      "trophies": 528,
+      "highestTrophies": 528,
       "prestigeLevel": 0,
-      "currentWinStreak": 0,
+      "currentWinStreak": 1,
       "maxWinStreak": 6,
       "skin": {
         "id": 29000063,
@@ -594,7 +594,12 @@
           "name": "COILED SNAKE"
         }
       ],
-      "hyperCharges": [],
+      "hyperCharges": [
+        {
+          "id": 23000819,
+          "name": "BLOOD BOOMERANG"
+        }
+      ],
       "buffies": {
         "gadget": true,
         "starPower": true,
@@ -4303,6 +4308,661 @@
   },
   "battles": [
     {
+      "timestamp": "2026-12-25T12:04:29.000Z",
+      "ranked": false,
+      "event": {
+        "id": 15000025,
+        "mode": "brawlBall",
+        "modeId": 5,
+        "map": "Triple Dribble"
+      },
+      "result": "Victory",
+      "victory": true,
+      "trophyChange": 10,
+      "type": "ranked",
+      "duration": 50,
+      "starPlayerTag": "2QQ892QYRC",
+      "teams": [
+        [
+          {
+            "tag": "RQ80C0PPU",
+            "name": "stan",
+            "brawler": "pearl",
+            "brawlerTrophies": 449,
+            "brawlerPower": 10,
+            "stats": {
+              "kills": 0,
+              "deaths": 3,
+              "damageDealt": 9883,
+              "healing": 0,
+              "damageTaken": 24510,
+              "modeStat": {
+                "type": "goals",
+                "value": 0
+              }
+            }
+          },
+          {
+            "tag": "2RGUQJQ0R",
+            "name": "Cr1mnsx",
+            "brawler": "mortis",
+            "brawlerTrophies": 518,
+            "brawlerPower": 11,
+            "stats": {
+              "kills": 5,
+              "deaths": 2,
+              "damageDealt": 39267,
+              "healing": 7000,
+              "damageTaken": 30218,
+              "modeStat": {
+                "type": "goals",
+                "value": 0
+              }
+            }
+          },
+          {
+            "tag": "2QQ892QYRC",
+            "name": "SYA|Shelly",
+            "brawler": "nori",
+            "brawlerTrophies": 347,
+            "brawlerPower": 9,
+            "stats": {
+              "kills": 2,
+              "deaths": 0,
+              "damageDealt": 28731,
+              "healing": 3240,
+              "damageTaken": 8880,
+              "modeStat": {
+                "type": "goals",
+                "value": 2
+              }
+            }
+          }
+        ],
+        [
+          {
+            "tag": "2QV0Y2RCPU",
+            "name": "Brawler",
+            "brawler": "rosa",
+            "brawlerTrophies": 474,
+            "brawlerPower": 10,
+            "stats": {
+              "kills": 3,
+              "deaths": 1,
+              "damageDealt": 25455,
+              "healing": 0,
+              "damageTaken": 27145,
+              "modeStat": {
+                "type": "goals",
+                "value": 1
+              }
+            }
+          },
+          {
+            "tag": "2LLVV0R8QR",
+            "name": "Brawler",
+            "brawler": "barley",
+            "brawlerTrophies": 531,
+            "brawlerPower": 11,
+            "stats": {
+              "kills": 2,
+              "deaths": 3,
+              "damageDealt": 20027,
+              "healing": 5047,
+              "damageTaken": 24296,
+              "modeStat": {
+                "type": "goals",
+                "value": 0
+              }
+            }
+          },
+          {
+            "tag": "VGGVLQVPV",
+            "name": "Brawler",
+            "brawler": "sandy",
+            "brawlerTrophies": 485,
+            "brawlerPower": 9,
+            "stats": {
+              "kills": 0,
+              "deaths": 3,
+              "damageDealt": 18126,
+              "healing": 959,
+              "damageTaken": 26440,
+              "modeStat": {
+                "type": "goals",
+                "value": 0
+              }
+            }
+          }
+        ]
+      ],
+      "bots": true
+    },
+    {
+      "timestamp": "2026-12-25T12:02:59.000Z",
+      "ranked": false,
+      "event": {
+        "id": 15000025,
+        "mode": "brawlBall",
+        "modeId": 5,
+        "map": "Triple Dribble"
+      },
+      "result": "Defeat",
+      "victory": false,
+      "trophyChange": -2,
+      "type": "ranked",
+      "duration": 92,
+      "starPlayerTag": "2L8L8G02JL",
+      "teams": [
+        [
+          {
+            "tag": "2RGUQJQ0R",
+            "name": "Cr1mnsx",
+            "brawler": "mortis",
+            "brawlerTrophies": 520,
+            "brawlerPower": 11,
+            "stats": {
+              "kills": 2,
+              "deaths": 4,
+              "damageDealt": 25490,
+              "healing": 6230,
+              "damageTaken": 43810,
+              "modeStat": {
+                "type": "goals",
+                "value": 0
+              }
+            }
+          },
+          {
+            "tag": "82P8LLL0CG",
+            "name": "CR7",
+            "brawler": "shelly",
+            "brawlerTrophies": 1960,
+            "brawlerPower": 11,
+            "stats": {
+              "kills": 2,
+              "deaths": 5,
+              "damageDealt": 51557,
+              "healing": 0,
+              "damageTaken": 41560,
+              "modeStat": {
+                "type": "goals",
+                "value": 1
+              }
+            }
+          },
+          {
+            "tag": "J98JC9UP",
+            "name": "Tite Adri",
+            "brawler": "griff",
+            "brawlerTrophies": 935,
+            "brawlerPower": 11,
+            "stats": {
+              "kills": 2,
+              "deaths": 2,
+              "damageDealt": 59975,
+              "healing": 7732,
+              "damageTaken": 32886,
+              "modeStat": {
+                "type": "goals",
+                "value": 0
+              }
+            }
+          }
+        ],
+        [
+          {
+            "tag": "8GVJPC8YJ",
+            "name": "miss cappello",
+            "brawler": "glowy",
+            "brawlerTrophies": 258,
+            "brawlerPower": 11,
+            "stats": {
+              "kills": 4,
+              "deaths": 2,
+              "damageDealt": 21470,
+              "healing": 34186,
+              "damageTaken": 47370,
+              "modeStat": {
+                "type": "goals",
+                "value": 0
+              }
+            }
+          },
+          {
+            "tag": "2G028QC88C",
+            "name": "Fr0xy12",
+            "brawler": "tick",
+            "brawlerTrophies": 649,
+            "brawlerPower": 11,
+            "stats": {
+              "kills": 5,
+              "deaths": 1,
+              "damageDealt": 63068,
+              "healing": 2828,
+              "damageTaken": 7828,
+              "modeStat": {
+                "type": "goals",
+                "value": 0
+              }
+            }
+          },
+          {
+            "tag": "2L8L8G02JL",
+            "name": "FUT|Eliano",
+            "brawler": "pam",
+            "brawlerTrophies": 236,
+            "brawlerPower": 11,
+            "stats": {
+              "kills": 2,
+              "deaths": 3,
+              "damageDealt": 33718,
+              "healing": 31836,
+              "damageTaken": 81824,
+              "modeStat": {
+                "type": "goals",
+                "value": 2
+              }
+            }
+          }
+        ]
+      ],
+      "bots": false
+    },
+    {
+      "timestamp": "2026-12-25T12:01:01.000Z",
+      "ranked": false,
+      "event": {
+        "id": 15000025,
+        "mode": "brawlBall",
+        "modeId": 5,
+        "map": "Triple Dribble"
+      },
+      "result": "Defeat",
+      "victory": false,
+      "trophyChange": -2,
+      "type": "ranked",
+      "duration": 33,
+      "starPlayerTag": "2GGQYP09QG",
+      "teams": [
+        [
+          {
+            "tag": "8L8RUVC88",
+            "name": "ślepy Marcel",
+            "brawler": "fang",
+            "brawlerTrophies": 382,
+            "brawlerPower": 9,
+            "stats": {
+              "kills": 0,
+              "deaths": 3,
+              "damageDealt": 15552,
+              "healing": 0,
+              "damageTaken": 25920,
+              "modeStat": {
+                "type": "goals",
+                "value": 0
+              }
+            }
+          },
+          {
+            "tag": "2Y0CLU9P8G",
+            "name": "#saucissenoir☠️",
+            "brawler": "gus",
+            "brawlerTrophies": 871,
+            "brawlerPower": 11,
+            "stats": {
+              "kills": 0,
+              "deaths": 3,
+              "damageDealt": 22120,
+              "healing": 0,
+              "damageTaken": 19800,
+              "modeStat": {
+                "type": "goals",
+                "value": 0
+              }
+            }
+          },
+          {
+            "tag": "2RGUQJQ0R",
+            "name": "Cr1mnsx",
+            "brawler": "mortis",
+            "brawlerTrophies": 522,
+            "brawlerPower": 11,
+            "stats": {
+              "kills": 1,
+              "deaths": 0,
+              "damageDealt": 22340,
+              "healing": 10530,
+              "damageTaken": 17658,
+              "modeStat": {
+                "type": "goals",
+                "value": 0
+              }
+            }
+          }
+        ],
+        [
+          {
+            "tag": "2UU0YRU0G0",
+            "name": "Samurai Samu",
+            "brawler": "bibi",
+            "brawlerTrophies": 1775,
+            "brawlerPower": 11,
+            "stats": {
+              "kills": 4,
+              "deaths": 0,
+              "damageDealt": 14300,
+              "healing": 10208,
+              "damageTaken": 28056,
+              "modeStat": {
+                "type": "goals",
+                "value": 1
+              }
+            }
+          },
+          {
+            "tag": "R0GL80PJR",
+            "name": "Ryan 🇹🇳",
+            "brawler": "poco",
+            "brawlerTrophies": 600,
+            "brawlerPower": 11,
+            "stats": {
+              "kills": 0,
+              "deaths": 1,
+              "damageDealt": 18858,
+              "healing": 19158,
+              "damageTaken": 22200,
+              "modeStat": {
+                "type": "goals",
+                "value": 0
+              }
+            }
+          },
+          {
+            "tag": "2GGQYP09QG",
+            "name": "pizzapêcheur",
+            "brawler": "barley",
+            "brawlerTrophies": 755,
+            "brawlerPower": 11,
+            "stats": {
+              "kills": 2,
+              "deaths": 0,
+              "damageDealt": 30220,
+              "healing": 4050,
+              "damageTaken": 9756,
+              "modeStat": {
+                "type": "goals",
+                "value": 1
+              }
+            }
+          }
+        ]
+      ],
+      "bots": false
+    },
+    {
+      "timestamp": "2026-12-25T11:55:00.000Z",
+      "ranked": false,
+      "event": {
+        "id": 15000025,
+        "mode": "brawlBall",
+        "modeId": 5,
+        "map": "Triple Dribble"
+      },
+      "result": "Victory",
+      "victory": true,
+      "trophyChange": 11,
+      "type": "ranked",
+      "duration": 63,
+      "starPlayerTag": "2RGUQJQ0R",
+      "teams": [
+        [
+          {
+            "tag": "9RQP9YUYY",
+            "name": "𝑆𝑝𝑖𝑟𝑎𝑙23",
+            "brawler": "thunder_frogs",
+            "brawlerTrophies": 920,
+            "brawlerPower": 11,
+            "stats": {
+              "kills": 3,
+              "deaths": 2,
+              "damageDealt": 24880,
+              "healing": 910,
+              "damageTaken": 15210,
+              "modeStat": {
+                "type": "goals",
+                "value": 0
+              }
+            }
+          },
+          {
+            "tag": "2QCQVJ0UJR",
+            "name": "FL4K",
+            "brawler": "willow",
+            "brawlerTrophies": 768,
+            "brawlerPower": 11,
+            "stats": {
+              "kills": 2,
+              "deaths": 2,
+              "damageDealt": 29195,
+              "healing": 2836,
+              "damageTaken": 23300,
+              "modeStat": {
+                "type": "goals",
+                "value": 1
+              }
+            }
+          },
+          {
+            "tag": "2822Q9URGJ",
+            "name": "freemz",
+            "brawler": "ziggy",
+            "brawlerTrophies": 211,
+            "brawlerPower": 8,
+            "stats": {
+              "kills": 1,
+              "deaths": 5,
+              "damageDealt": 4870,
+              "healing": 0,
+              "damageTaken": 27200,
+              "modeStat": {
+                "type": "goals",
+                "value": 0
+              }
+            }
+          }
+        ],
+        [
+          {
+            "tag": "80P92GVCG",
+            "name": "Brawler",
+            "brawler": "lumi",
+            "brawlerTrophies": 1006,
+            "brawlerPower": 11,
+            "stats": {
+              "kills": 4,
+              "deaths": 3,
+              "damageDealt": 25250,
+              "healing": 0,
+              "damageTaken": 21000,
+              "modeStat": {
+                "type": "goals",
+                "value": 0
+              }
+            }
+          },
+          {
+            "tag": "YRC2QQVJP",
+            "name": "🎋ⷬωͬιͥʒͫιͤﾒ🎋",
+            "brawler": "shade",
+            "brawlerTrophies": 914,
+            "brawlerPower": 11,
+            "stats": {
+              "kills": 1,
+              "deaths": 1,
+              "damageDealt": 20355,
+              "healing": 3536,
+              "damageTaken": 17840,
+              "modeStat": {
+                "type": "goals",
+                "value": 1
+              }
+            }
+          },
+          {
+            "tag": "2RGUQJQ0R",
+            "name": "Cr1mnsx",
+            "brawler": "mortis",
+            "brawlerTrophies": 511,
+            "brawlerPower": 11,
+            "stats": {
+              "kills": 4,
+              "deaths": 2,
+              "damageDealt": 20105,
+              "healing": 3880,
+              "damageTaken": 20105,
+              "modeStat": {
+                "type": "goals",
+                "value": 1
+              }
+            }
+          }
+        ]
+      ],
+      "bots": true
+    },
+    {
+      "timestamp": "2026-12-25T11:53:31.000Z",
+      "ranked": false,
+      "event": {
+        "id": 15000025,
+        "mode": "brawlBall",
+        "modeId": 5,
+        "map": "Triple Dribble"
+      },
+      "result": "Victory",
+      "victory": true,
+      "trophyChange": 10,
+      "type": "ranked",
+      "duration": 28,
+      "starPlayerTag": "YRC2QQVJP",
+      "teams": [
+        [
+          {
+            "tag": "2RGUQJQ0R",
+            "name": "Cr1mnsx",
+            "brawler": "mortis",
+            "brawlerTrophies": 501,
+            "brawlerPower": 11,
+            "stats": {
+              "kills": 1,
+              "deaths": 1,
+              "damageDealt": 14246,
+              "healing": 2080,
+              "damageTaken": 13862,
+              "modeStat": {
+                "type": "goals",
+                "value": 0
+              }
+            }
+          },
+          {
+            "tag": "LJUQ9RYQR",
+            "name": "Pringle",
+            "brawler": "gigi",
+            "brawlerTrophies": 649,
+            "brawlerPower": 11,
+            "stats": {
+              "kills": 2,
+              "deaths": 2,
+              "damageDealt": 26033,
+              "healing": 0,
+              "damageTaken": 16400,
+              "modeStat": {
+                "type": "goals",
+                "value": 0
+              }
+            }
+          },
+          {
+            "tag": "YRC2QQVJP",
+            "name": "🎋ⷬωͬιͥʒͫιͤﾒ🎋",
+            "brawler": "shade",
+            "brawlerTrophies": 904,
+            "brawlerPower": 11,
+            "stats": {
+              "kills": 2,
+              "deaths": 0,
+              "damageDealt": 18950,
+              "healing": 5744,
+              "damageTaken": 9302,
+              "modeStat": {
+                "type": "goals",
+                "value": 2
+              }
+            }
+          }
+        ],
+        [
+          {
+            "tag": "2YVG9880L0",
+            "name": "Brawler",
+            "brawler": "edgar",
+            "brawlerTrophies": 712,
+            "brawlerPower": 11,
+            "stats": {
+              "kills": 0,
+              "deaths": 2,
+              "damageDealt": 11616,
+              "healing": 4349,
+              "damageTaken": 19149,
+              "modeStat": {
+                "type": "goals",
+                "value": 0
+              }
+            }
+          },
+          {
+            "tag": "29PLUL82GJ",
+            "name": "Brawler",
+            "brawler": "pam",
+            "brawlerTrophies": 729,
+            "brawlerPower": 11,
+            "stats": {
+              "kills": 1,
+              "deaths": 2,
+              "damageDealt": 13768,
+              "healing": 2400,
+              "damageTaken": 20000,
+              "modeStat": {
+                "type": "goals",
+                "value": 0
+              }
+            }
+          },
+          {
+            "tag": "2LPRGP2CQR",
+            "name": ":l",
+            "brawler": "el_primo",
+            "brawlerTrophies": 728,
+            "brawlerPower": 10,
+            "stats": {
+              "kills": 2,
+              "deaths": 1,
+              "damageDealt": 14180,
+              "healing": 0,
+              "damageTaken": 20080,
+              "modeStat": {
+                "type": "goals",
+                "value": 0
+              }
+            }
+          }
+        ]
+      ],
+      "bots": true
+    },
+    {
       "timestamp": "2026-12-25T08:50:51.000Z",
       "ranked": false,
       "event": {
@@ -6560,575 +7220,10 @@
         ]
       ],
       "bots": false
-    },
-    {
-      "timestamp": "2026-12-22T13:23:03.000Z",
-      "ranked": false,
-      "event": {
-        "id": 15001323,
-        "mode": "brawlArena",
-        "modeId": 48,
-        "map": "Triple Threat"
-      },
-      "result": "Victory",
-      "victory": true,
-      "trophyChange": 17,
-      "type": "ranked",
-      "duration": 265,
-      "starPlayerTag": "2PG92PVRL",
-      "teams": [
-        [
-          {
-            "tag": "2VY9QJQJLJ",
-            "name": "КамАЗ",
-            "brawler": "emz",
-            "brawlerTrophies": 843,
-            "brawlerPower": 11,
-            "stats": {
-              "kills": 2,
-              "deaths": 4,
-              "damageDealt": 483509,
-              "healing": 35121,
-              "damageTaken": 87111
-            }
-          },
-          {
-            "tag": "9JY2QG9QU",
-            "name": "johny67",
-            "brawler": "najia",
-            "brawlerTrophies": 358,
-            "brawlerPower": 7,
-            "stats": {
-              "kills": 3,
-              "deaths": 7,
-              "damageDealt": 103716,
-              "healing": 13064,
-              "damageTaken": 79894
-            }
-          },
-          {
-            "tag": "8028CL0CUP",
-            "name": "S5_ILJ4Z",
-            "brawler": "shade",
-            "brawlerTrophies": 1805,
-            "brawlerPower": 10,
-            "stats": {
-              "kills": 1,
-              "deaths": 9,
-              "damageDealt": 205617,
-              "healing": 9487,
-              "damageTaken": 81627
-            }
-          }
-        ],
-        [
-          {
-            "tag": "2RGUQJQ0R",
-            "name": "Cr1mnsx",
-            "brawler": "shade",
-            "brawlerTrophies": 906,
-            "brawlerPower": 11,
-            "stats": {
-              "kills": 10,
-              "deaths": 2,
-              "damageDealt": 259808,
-              "healing": 75000,
-              "damageTaken": 101363
-            }
-          },
-          {
-            "tag": "2PG92PVRL",
-            "name": "BOOBA",
-            "brawler": "colette",
-            "brawlerTrophies": 378,
-            "brawlerPower": 11,
-            "stats": {
-              "kills": 5,
-              "deaths": 3,
-              "damageDealt": 303088,
-              "healing": 20002,
-              "damageTaken": 53338
-            }
-          },
-          {
-            "tag": "2J9VYJ280L",
-            "name": "Vaska",
-            "brawler": "rey",
-            "brawlerTrophies": 798,
-            "brawlerPower": 11,
-            "stats": {
-              "kills": 5,
-              "deaths": 1,
-              "damageDealt": 359020,
-              "healing": 50381,
-              "damageTaken": 65698
-            }
-          }
-        ]
-      ],
-      "bots": false
-    },
-    {
-      "timestamp": "2026-12-22T13:07:43.000Z",
-      "ranked": false,
-      "event": {
-        "id": 15000144,
-        "mode": "brawlBall",
-        "modeId": 5,
-        "map": "Sunny Soccer"
-      },
-      "result": "Victory",
-      "victory": true,
-      "trophyChange": 11,
-      "type": "ranked",
-      "duration": 149,
-      "starPlayerTag": "2L0C0L088",
-      "teams": [
-        [
-          {
-            "tag": "2VGURU2QQ2",
-            "name": "BS/janicek",
-            "brawler": "colt",
-            "brawlerTrophies": 1103,
-            "brawlerPower": 11,
-            "stats": {
-              "kills": 6,
-              "deaths": 1,
-              "damageDealt": 91045,
-              "healing": 5209,
-              "damageTaken": 13840,
-              "modeStat": {
-                "type": "goals",
-                "value": 0
-              }
-            }
-          },
-          {
-            "tag": "2LYYPG92QR",
-            "name": "‘’izvergov‘’",
-            "brawler": "shade",
-            "brawlerTrophies": 305,
-            "brawlerPower": 10,
-            "stats": {
-              "kills": 3,
-              "deaths": 6,
-              "damageDealt": 31234,
-              "healing": 2517,
-              "damageTaken": 44267,
-              "modeStat": {
-                "type": "goals",
-                "value": 0
-              }
-            }
-          },
-          {
-            "tag": "LRLP9G9L8",
-            "name": "mega sniper",
-            "brawler": "nori",
-            "brawlerTrophies": 843,
-            "brawlerPower": 9,
-            "stats": {
-              "kills": 2,
-              "deaths": 6,
-              "damageDealt": 47411,
-              "healing": 8619,
-              "damageTaken": 46419,
-              "modeStat": {
-                "type": "goals",
-                "value": 0
-              }
-            }
-          }
-        ],
-        [
-          {
-            "tag": "2GUUUYRCYV",
-            "name": "YouSuck",
-            "brawler": "alli",
-            "brawlerTrophies": 867,
-            "brawlerPower": 11,
-            "stats": {
-              "kills": 1,
-              "deaths": 3,
-              "damageDealt": 28835,
-              "healing": 26012,
-              "damageTaken": 62772,
-              "modeStat": {
-                "type": "goals",
-                "value": 1
-              }
-            }
-          },
-          {
-            "tag": "2L0C0L088",
-            "name": "kw1stieshizovje",
-            "brawler": "mortis",
-            "brawlerTrophies": 419,
-            "brawlerPower": 11,
-            "stats": {
-              "kills": 7,
-              "deaths": 2,
-              "damageDealt": 43618,
-              "healing": 28960,
-              "damageTaken": 51100,
-              "modeStat": {
-                "type": "goals",
-                "value": 1
-              }
-            }
-          },
-          {
-            "tag": "2RGUQJQ0R",
-            "name": "Cr1mnsx",
-            "brawler": "shade",
-            "brawlerTrophies": 895,
-            "brawlerPower": 11,
-            "stats": {
-              "kills": 5,
-              "deaths": 6,
-              "damageDealt": 32073,
-              "healing": 9818,
-              "damageTaken": 55818,
-              "modeStat": {
-                "type": "goals",
-                "value": 0
-              }
-            }
-          }
-        ]
-      ],
-      "bots": false
-    },
-    {
-      "timestamp": "2026-12-22T12:47:52.000Z",
-      "ranked": false,
-      "event": {
-        "id": 15001280,
-        "mode": "trioShowdown",
-        "modeId": 38,
-        "map": "Crossing the Coast"
-      },
-      "result": "Rank 2",
-      "victory": true,
-      "trophyChange": 5,
-      "type": "ranked",
-      "teams": [
-        [
-          {
-            "tag": "2GG2VLYQ8U",
-            "name": "Villity&",
-            "brawler": "gigi",
-            "brawlerTrophies": 943,
-            "brawlerPower": 6
-          },
-          {
-            "tag": "28VQPGGP02",
-            "name": "газява и кирики",
-            "brawler": "mandy",
-            "brawlerTrophies": 1647,
-            "brawlerPower": 11
-          },
-          {
-            "tag": "LYQYPG0G2",
-            "name": "тато Сергій",
-            "brawler": "thunder_frogs",
-            "brawlerTrophies": 500,
-            "brawlerPower": 8
-          }
-        ],
-        [
-          {
-            "tag": "8LJVL0UL",
-            "name": "anfisagot",
-            "brawler": "sirius",
-            "brawlerTrophies": 413,
-            "brawlerPower": 11
-          },
-          {
-            "tag": "8L9V0LVUP",
-            "name": "Android",
-            "brawler": "mandy",
-            "brawlerTrophies": 2012,
-            "brawlerPower": 11
-          },
-          {
-            "tag": "2RGUQJQ0R",
-            "name": "Cr1mnsx",
-            "brawler": "shade",
-            "brawlerTrophies": 890,
-            "brawlerPower": 11
-          }
-        ],
-        [
-          {
-            "tag": "8982U0VG8",
-            "name": "kapl_a",
-            "brawler": "vince",
-            "brawlerTrophies": 632,
-            "brawlerPower": 11
-          },
-          {
-            "tag": "2LUCPVR0RP",
-            "name": "Carmen",
-            "brawler": "rey",
-            "brawlerTrophies": 1415,
-            "brawlerPower": 11
-          },
-          {
-            "tag": "2LUVV8P0GQ",
-            "name": "gzuuu",
-            "brawler": "ruby",
-            "brawlerTrophies": 1032,
-            "brawlerPower": 11
-          }
-        ],
-        [
-          {
-            "tag": "8C9PCR2LY",
-            "name": "kirsat",
-            "brawler": "mandy",
-            "brawlerTrophies": 1204,
-            "brawlerPower": 9
-          },
-          {
-            "tag": "LRVCUJ20Q",
-            "name": "сашуля",
-            "brawler": "pearl",
-            "brawlerTrophies": 909,
-            "brawlerPower": 11
-          },
-          {
-            "tag": "2UGVYG8RJC",
-            "name": "Ludwik",
-            "brawler": "edgar",
-            "brawlerTrophies": 1167,
-            "brawlerPower": 11
-          }
-        ]
-      ],
-      "bots": false
-    },
-    {
-      "timestamp": "2026-12-22T12:45:34.000Z",
-      "ranked": false,
-      "event": {
-        "id": 15001280,
-        "mode": "trioShowdown",
-        "modeId": 38,
-        "map": "Crossing the Coast"
-      },
-      "result": "Rank 4",
-      "victory": false,
-      "trophyChange": -4,
-      "type": "ranked",
-      "teams": [
-        [
-          {
-            "tag": "2CRPQG2YLR",
-            "name": "Wereablee🍃",
-            "brawler": "mina",
-            "brawlerTrophies": 1123,
-            "brawlerPower": 11
-          },
-          {
-            "tag": "J2298LG92",
-            "name": "сон",
-            "brawler": "rey",
-            "brawlerTrophies": 494,
-            "brawlerPower": 11
-          },
-          {
-            "tag": "R8GP8GUGY",
-            "name": "ismet",
-            "brawler": "doug",
-            "brawlerTrophies": 772,
-            "brawlerPower": 11
-          }
-        ],
-        [
-          {
-            "tag": "80Q2YGGCYP",
-            "name": "Deimos",
-            "brawler": "edgar",
-            "brawlerTrophies": 1738,
-            "brawlerPower": 11
-          },
-          {
-            "tag": "2VJ0J0PRRL",
-            "name": "Alex",
-            "brawler": "poco",
-            "brawlerTrophies": 484,
-            "brawlerPower": 8
-          },
-          {
-            "tag": "Q0PYJ290P",
-            "name": "mishura",
-            "brawler": "rey",
-            "brawlerTrophies": 276,
-            "brawlerPower": 1
-          }
-        ],
-        [
-          {
-            "tag": "2UCRVGRV00",
-            "name": "qwxxe",
-            "brawler": "bibi",
-            "brawlerTrophies": 855,
-            "brawlerPower": 10
-          },
-          {
-            "tag": "RPR9JCUGG",
-            "name": "Bob 3",
-            "brawler": "nani",
-            "brawlerTrophies": 550,
-            "brawlerPower": 11
-          },
-          {
-            "tag": "2G0RP09V90",
-            "name": "Romantic tt",
-            "brawler": "gus",
-            "brawlerTrophies": 966,
-            "brawlerPower": 11
-          }
-        ],
-        [
-          {
-            "tag": "2RGUQJQ0R",
-            "name": "Cr1mnsx",
-            "brawler": "shade",
-            "brawlerTrophies": 894,
-            "brawlerPower": 11
-          },
-          {
-            "tag": "8C9PCR2LY",
-            "name": "kirsat",
-            "brawler": "mandy",
-            "brawlerTrophies": 1212,
-            "brawlerPower": 9
-          },
-          {
-            "tag": "28PJ8P9JVQ",
-            "name": "Ignaś",
-            "brawler": "8-bit",
-            "brawlerTrophies": 243,
-            "brawlerPower": 8
-          }
-        ]
-      ],
-      "bots": false
-    },
-    {
-      "timestamp": "2026-12-22T12:41:29.000Z",
-      "ranked": false,
-      "event": {
-        "id": 15001280,
-        "mode": "trioShowdown",
-        "modeId": 38,
-        "map": "Crossing the Coast"
-      },
-      "result": "Rank 3",
-      "victory": false,
-      "trophyChange": 1,
-      "type": "ranked",
-      "teams": [
-        [
-          {
-            "tag": "PUQL8QGVR",
-            "name": "MiniSesya",
-            "brawler": "mandy",
-            "brawlerTrophies": 380,
-            "brawlerPower": 11
-          },
-          {
-            "tag": "2URLQUYUQ2",
-            "name": "BLAZER",
-            "brawler": "vince",
-            "brawlerTrophies": 340,
-            "brawlerPower": 11
-          },
-          {
-            "tag": "8GRR8JUQJ",
-            "name": "Rabies",
-            "brawler": "cosmo",
-            "brawlerTrophies": 690,
-            "brawlerPower": 11
-          }
-        ],
-        [
-          {
-            "tag": "2V9J2C0PLU",
-            "name": "семья FOX",
-            "brawler": "leon",
-            "brawlerTrophies": 994,
-            "brawlerPower": 11
-          },
-          {
-            "tag": "2UCUPCUGC0",
-            "name": "Melvis",
-            "brawler": "lou",
-            "brawlerTrophies": 572,
-            "brawlerPower": 9
-          },
-          {
-            "tag": "2CQVRCPJP8",
-            "name": "Gettman",
-            "brawler": "vince",
-            "brawlerTrophies": 379,
-            "brawlerPower": 10
-          }
-        ],
-        [
-          {
-            "tag": "2RGUQJQ0R",
-            "name": "Cr1mnsx",
-            "brawler": "shade",
-            "brawlerTrophies": 893,
-            "brawlerPower": 11
-          },
-          {
-            "tag": "Y29CYUP9Q",
-            "name": "[TT]Maria493❤️",
-            "brawler": "ruby",
-            "brawlerTrophies": 91,
-            "brawlerPower": 1
-          },
-          {
-            "tag": "QC0P9988L",
-            "name": "Боец",
-            "brawler": "lily",
-            "brawlerTrophies": 482,
-            "brawlerPower": 7
-          }
-        ],
-        [
-          {
-            "tag": "P980PY09Q",
-            "name": "Mithril",
-            "brawler": "rey",
-            "brawlerTrophies": 885,
-            "brawlerPower": 11
-          },
-          {
-            "tag": "VJ20YCQPY",
-            "name": "meow",
-            "brawler": "rey",
-            "brawlerTrophies": 675,
-            "brawlerPower": 11
-          },
-          {
-            "tag": "CLG90GVU",
-            "name": "吸血鬼lord",
-            "brawler": "doug",
-            "brawlerTrophies": 556,
-            "brawlerPower": 9
-          }
-        ]
-      ],
-      "bots": false
     }
   ],
   "popularProfile": null,
   "premium": false,
-  "fetchedAt": 1798195990129,
-  "lastUpdated": "2026-12-25T10:53:10.843Z"
+  "fetchedAt": 1798209736223,
+  "lastUpdated": "2026-12-25T14:42:16.827Z"
 }
