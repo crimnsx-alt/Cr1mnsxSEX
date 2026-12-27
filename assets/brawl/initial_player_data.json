@@ -1935,7 +1935,7 @@
       ],
       "buffies": {
         "gadget": false,
-        "starPower": false,
+        "starPower": true,
         "hyperCharge": true
       }
     },
@@ -3227,8 +3227,8 @@
       "currentWinStreak": 1,
       "maxWinStreak": 11,
       "skin": {
-        "id": 29000853,
-        "name": "DRACO"
+        "id": 29001896,
+        "name": "CANDY NUTCRACKER DRACO"
       },
       "gadgets": [
         {
@@ -7224,6 +7224,6 @@
   ],
   "popularProfile": null,
   "premium": false,
-  "fetchedAt": 1798337930245,
-  "lastUpdated": "2026-12-27T02:18:50.699Z"
+  "fetchedAt": 1798408404273,
+  "lastUpdated": "2026-12-27T21:53:25.158Z"
 }
